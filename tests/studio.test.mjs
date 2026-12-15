@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {calculateSurface as calc,summarizeProject as sum} from '../lib/studio.mjs';
+const s=(x={})=>({id:'s',name:'Parede',code:'PD01',width:'3',height:'2,5',deduction:'0',reserve:0,mode:'direct',openings:[],...x});
+const o=(x={})=>({id:'o',label:'Janela',x:'0',y:'0',width:'.38',height:'.38',...x});
+test('paginação real: bordas não esticadas e reserva sobre peças inteiras',()=>{const r=calc(s({reserve:10}));assert.equal(r.base,52);assert.equal(r.cols,8);assert.equal(r.rows,7);assert.equal(r.grid,56);assert.equal(r.quantity,62);});
+test('fronteira exata de uma peça',()=>assert.equal(calc(s({width:'.38',height:'.38'})).quantity,1));
+test('abertura alinhada remove uma peça inteira',()=>{const r=calc(s({width:'.76',height:'.76',openings:[o()]}));assert.equal(r.grid,3);assert.equal(r.base,3);});
+test('abertura parcial atravessando peças mantém peças cortadas',()=>{const r=calc(s({width:'.76',height:'.76',openings:[o({x:'.19',y:'.19'})]}));assert.equal(r.grid,4);assert.equal(r.cut,4);});
+test('aberturas sobrepostas e fora da parede rejeitadas',()=>{assert.throws(()=>calc(s({openings:[o(),o({id:'2',x:'.1'})]})));assert.throws(()=>calc(s({openings:[o({x:'2.9'})]})));});
+test('aberturas adjacentes não contam duas vezes',()=>assert.equal(calc(s({width:'1.14',height:'.38',openings:[o(),o({id:'2',x:'.38'})]})).grid,1));
+test('parede integralmente descontada rejeitada',()=>assert.throws(()=>calc(s({width:'.38',height:'.38',openings:[o()]}))));
+test('moldura direta por comprimento',()=>assert.equal(calc(s({code:'MM01',width:'10'})).quantity,21));
+test('perímetro arredonda cada trecho',()=>{const r=calc(s({code:'ME01',width:'1',height:'1',mode:'perimeter'}));assert.equal(r.net,4);assert.equal(r.base,9);assert.equal(r.grid,12);});
+test('desconto linear e limites',()=>{assert.equal(calc(s({code:'ME01',width:'3',deduction:'1'})).net,2);assert.throws(()=>calc(s({code:'ME01',width:'3',deduction:'3'})));assert.throws(()=>calc(s({width:'31'})));assert.throws(()=>calc(s({reserve:31})));});
+test('soma de ambientes por código e validação global',()=>{const project={rooms:[{surfaces:[s({width:'.38',height:'.38'}),s({code:'ME01',width:'.495'})]},{surfaces:[s({width:'.76',height:'.38'})]}]};assert.deepEqual(sum(project).totals,{PD01:3,ME01:1});assert.equal(sum(project).total,4);project.rooms[0].surfaces[0].width='';assert.equal(sum(project).valid,false);});

@@ -1,0 +1,10 @@
+export type Opening={id:string;label:string;x:string;y:string;width:string;height:string};
+export type Surface={model?:Pick<import("./visuals").Product,"id"|"name"|"type"|"width"|"height">;id:string;name:string;code:string;width:string;height:string;deduction:string;reserve:number;mode:'direct'|'perimeter';openings:Opening[];color:string};
+export type Room={id:string;name:string;surfaces:Surface[]};
+export type Project={id:string;name:string;rooms:Room[]};
+export type Result={type:'area'|'linear';w:number;h:number;gross:number;net:number;coverage:number;base:number;grid:number;quantity:number;reserve:number;openings:{id:string;label:string;x:number;y:number;w:number;h:number}[];cols:number;rows:number;cut:number};
+export type Summary={rooms:(Omit<Room,'surfaces'>&{surfaces:{surface:Surface;result:Result|null;error:string|null}[]})[];totals:Record<string,number>;total:number;valid:boolean};
+export const MAX_DIM:number;
+export function parseMeasure(v:unknown):number;
+export function calculateSurface(s:Surface,catalog?:import("./visuals").Product[]):Result;
+export function summarizeProject(p:Project,catalog?:import("./visuals").Product[]):Summary;

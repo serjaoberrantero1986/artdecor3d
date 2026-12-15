@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {ownerPool,assertLocal} from './dev-db.mjs';
+
+assertLocal(process.env.DATABASE_URL);
+const origin='http://localhost:3000';
+assert.equal(process.env.APP_ORIGIN,origin);
+assert.equal(process.env.ALLOW_REGISTRATION,'true');
+const db=ownerPool(),tag=randomUUID();
+const code='T'+tag.slice(0,8).toUpperCase();
+const emails=['buyer','admin'].map(role=>role+'-'+tag+'@example.invalid');
+const ids=[];
+let product;
+async function request(action,cookie,data,status=200){
+  const res=await fetch(origin+'/api/'+action,{
+    method:data?'POST':'GET',headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json'},
+    body:data?JSON.stringify(data):undefined
+  });
+  const response=await res.json();
+  assert.equal(res.status,status,action+' '+(response.error??''));
+  if(action==='account/register'){
+    ids.push(response.user.id);
+    return res.headers.get('set-cookie').split(';')[0];
+  }
+  return response;
+}
+try{
+  const register=email=>request('account/register','',{email,name:'Teste local',password:randomUUID()},201);
+  const buyer=await register(emails[0]),admin=await register(emails[1]);
+  await db.query("UPDATE ad_users SET role='admin' WHERE id=$1",[ids[1]]);
+  await request('shop/cart','',null,401);
+  await request('shop/manage',buyer,null,403);
+  const fixture=await db.query(`INSERT INTO ad_products(code,name,kind,width_cm,height_cm,description,status,price_cents,gallery)
+    VALUES($1,'Teste local','area',50,25,'Teste local','active',425,$2) RETURNING id`,
+    [code,JSON.stringify([{src:'/images/logo.png',alt:'Teste',label:'Teste',illustrative:true}])]);
+  product=fixture.rows[0].id;
+  const add={items:{[code]:2},prices:{[code]:425}};
+  await request('shop/add',buyer,add,409);
+  await db.query('UPDATE ad_products p SET storefront=ad_public_product(p),published=true WHERE id=$1',[product]);
+  await request('shop/add',buyer,add,409);
+  const setPrice=n=>db.query("UPDATE ad_products SET storefront=storefront||jsonb_build_object('price',$2::int) WHERE id=$1",[product,n]);
+  await setPrice(425);
+  const cart=await request('shop/add',buyer,add);
+  assert.equal(cart.total,850);
+  assert.equal((await request('shop/cart',admin)).items.length,0);
+  await request('shop/cart',buyer,{revision:0,items:{[code]:0}},409);
+  const profile={name:'Teste',phone:'11999999999',addresses:[{street:'Rua teste',number:'1',extra:'',district:'Teste',state:'SP',city:'Teste',zip:'00000000'}]};
+  await request('shop/profile',buyer,{profile,revision:0});
+  assert.equal((await request('shop/profile',admin)).revision,0);
+  const checkout={revision:cart.revision,profileRevision:1,delivery:'delivery',index:0,total:850,prices:add.prices};
+  await request('shop/checkout',buyer,{...checkout,total:1},409);
+  await setPrice(500);
+  await request('shop/checkout',buyer,checkout,409);
+  await setPrice(425);
+  const order=await request('shop/checkout',buyer,checkout,201);
+  assert.equal((await request('shop/checkout',buyer,checkout)).id,order.id);
+  assert.equal((await request('shop/cart',buyer)).items.length,0);
+  await setPrice(600);
+  const list=await request('shop/orders',buyer);
+  assert.equal(list.orders.length,1);
+  assert.equal(list.orders[0].total,850);
+  assert.equal(list.orders[0].items[0].price,425);
+  assert.equal((await request('shop/orders',admin)).orders.length,0);
+  const change={id:order.id,from:'pending',to:'confirmed'};
+  await request('shop/manage',buyer,change,403);
+  await request('shop/manage',admin,{...change,to:'completed'},400);
+  await request('shop/manage',admin,change);
+  await request('shop/manage',admin,change,409);
+  assert.equal((await request('shop/orders',buyer)).orders[0].status,'confirmed');
+  const jobs='admin/management/producao';
+  const plan={id:randomUUID(),stage:'planned',product,sale:order.id,planned:'2',due:'2027-01-15'};
+  await request(jobs,buyer,plan,403);
+  await request(jobs,admin,plan);
+  await request(jobs,admin,{...plan,id:randomUUID()},409);
+  await request(jobs,admin,{id:plan.id,from:'planned',stage:'cancelled'});
+  const move=(from,to,status)=>request('shop/manage',admin,{id:order.id,from,to},status);
+  await move('confirmed','preparing');
+  await move('preparing','ready');
+  await move('ready','completed',409);
+  const inventory='admin/management/estoque';
+  const count={action:'inventário',item:product,revision:'0',quantity:'2',id:randomUUID(),reason:'Teste'};
+  await request(inventory,admin,{...count,quantity:'1,2'},400);
+  await request(inventory,admin,count);
+  await request(inventory,admin,{...count,id:randomUUID()},409);
+  await move('ready','completed');
+  await move('ready','completed',409);
+  const item=(await request(inventory,admin)).items.find(i=>i.id===product);
+  assert.equal(Number(item.balance),0);
+  assert.equal(item.revision,'2');
+  const pos='admin/management/pdv';
+  await request(pos,buyer,null,403);
+  await request(pos,buyer,{},403);
+  await request(inventory,admin,{...count,id:randomUUID(),revision:'2'});
+  const balance=async()=> (await request(pos,admin)).products.find(p=>p.id===product).balance;
+  const sale={id:randomUUID(),action:'sell',channel:'whatsapp',payment:'dinheiro',customer:ids[0],
+    items:[{id:product,quantity:2,price:425,minimum:null}],rate:1000,total:765,received:1000};
+  await request(pos,admin,{...sale,received:764},400);
+  await request(pos,admin,{...sale,payment:'pix'},400);
+  await request(pos,admin,{...sale,items:[{...sale.items[0],price:100}]},409);
+  await request(pos,admin,{...sale,total:100},400);
+  const receipt=await request(pos,admin,sale);
+  assert.equal(receipt.total,765);
+  assert.equal(receipt.received-receipt.total,235);
+  assert.equal(receipt.customer.id,ids[0]);
+  assert.equal((await request(pos,admin,sale)).id,sale.id);
+  await request(pos,admin,{...sale,id:randomUUID()},409);
+  assert.equal(await balance(),0);
+  const finance='admin/management/financeiro';
+  await request(finance,buyer,null,403);
+  const sales=async()=> (await request(finance,admin)).entries.filter(e=>e.description.includes(sale.id.slice(0,8)));
+  assert.equal((await sales()).length,1);
+  assert.equal((await sales())[0].amount,765);
+  const cancel={action:'cancel',id:sale.id,reason:'Teste'};
+  await request(pos,admin,{...cancel,reason:''},400);
+  await request(pos,admin,cancel);
+  await request(pos,admin,cancel,409);
+  const refund=(await sales()).find(e=>e.source==='refund');
+  assert.equal(refund.amount,-765);
+  assert.equal(refund.paid_at,null);
+  const settle={action:'settle',id:refund.id,method:'dinheiro'};
+  await request(finance,admin,settle);
+  await request(finance,admin,settle,409);
+  assert.equal(await balance(),2);
+  for(const payment of ['pix','debito','credito']){
+    const row=await request(pos,admin,{...sale,id:randomUUID(),customer:null,channel:'loja',payment,received:765});
+    await request(pos,admin,{...cancel,id:row.id});
+  }
+  assert.equal(await balance(),2);
+  console.log('PDV OK — troco, desconto, permissões, pagamentos, reenvio, saldo e cancelamento.');
+  console.log('Loja OK — isolamento, preço, endereço, revisões, pedido único, histórico e gestão.');
+}finally{
+  try{
+    await db.query('DELETE FROM ad_pos_sales WHERE actor=ANY($1::uuid[])',[ids]);
+    await db.query('DELETE FROM ad_stock_events WHERE actor=ANY($1::uuid[])',[ids]);
+    if(product)await db.query('DELETE FROM ad_production WHERE product=$1',[product]);
+    await db.query('DELETE FROM ad_orders WHERE owner_id=ANY($1::uuid[])',[ids]);
+    await db.query('DELETE FROM ad_users WHERE id=ANY($1::uuid[])',[ids]);
+    if(product)await db.query('DELETE FROM ad_products WHERE id=$1',[product]);
+  }finally{await db.end();}
+}

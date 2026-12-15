@@ -1,0 +1,18 @@
+.studio.simple-calc{padding:clamp(14px,3vw,32px);margin:24px 0;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.simple-calc h2,.drawer-title h2{font-size:clamp(24px,3vw,36px);margin:0}
+.simple-calc details{margin:12px 0}.simple-calc summary{cursor:pointer;color:var(--light);padding:8px 0}
+.measure,.calc-end,.basket-drawer article{border-top:1px solid var(--line);padding-top:16px}
+.calc-end{display:grid;gap:12px}.calc-end .primary{width:100%}
+.wa-button{position:fixed;right:16px;bottom:16px;z-index:90;display:grid;place-items:center;background:#11834c;width:54px;height:54px;border:2px solid white;border-radius:50%;box-shadow:0 4px 20px #0004}
+dialog.contact-box,dialog.basket-drawer{position:fixed;background:var(--panel);color:var(--cream);margin:0;padding:22px;border:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+dialog.contact-box{inset:auto 12px 12px auto;width:min(380px,100% - 24px);border-radius:18px}
+dialog.basket-drawer{inset:0 0 0 auto;width:min(420px,100%);max-width:none;height:100dvh;max-height:none}
+.contact-box[open],.basket-drawer[open],.contact-box label{display:grid;gap:16px;align-content:start}
+dialog::backdrop{background:#0007}
+.drawer-title,.support-topics,.basket-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.drawer-title{justify-content:space-between}.drawer-title button,.support-topics button,.basket-actions button{color:var(--cream);background:var(--bg);border:1px solid var(--line);padding:9px 12px;border-radius:12px}
+.drawer-title button{font-size:20px}
+.contact-box textarea{width:100%;padding:12px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;font:inherit}
+.contact-box .primary{background:#087643;color:white}
+.basket-link{color:var(--light);white-space:nowrap}
+@media print{.wa-button,.admin-menu,.admin-studio>h1{display:none!important}.admin-frame,.admin-body{display:block!important;padding:0!important}main.shell.admin-studio>#studio-app{display:block!important}}

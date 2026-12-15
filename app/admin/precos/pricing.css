@@ -1,0 +1,20 @@
+.pricing{max-width:1150px;margin:auto;padding:clamp(18px,4vw,56px);overflow-wrap:anywhere}
+.pricing header{margin:30px 0;position:static;height:auto;display:block}
+.pricing h1{font:normal clamp(30px,4vw,50px)/1.2 Georgia,serif;margin:10px 0}
+.pricing h2,.pricing legend{font:600 21px system-ui;letter-spacing:normal;margin:16px 0}
+.pr-grid{display:grid;grid-template-columns:1.45fr 1fr;align-items:start;gap:24px;margin-bottom:36px}
+.pricing fieldset,.pricing aside{display:grid;gap:16px;padding:clamp(16px,2.5vw,32px);border:1px solid var(--line);border-radius:18px;background:var(--panel);min-width:0;margin:0}
+.pricing fieldset{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.pricing .full{grid-column:1/-1}
+.pricing aside{margin-top:24px;background:#1d1b17}
+.pricing label{display:grid;gap:6px;font-size:14px}
+.pricing input,.pricing select{width:100%;min-width:0;padding:12px;border:1px solid #ffffff40;background:#151515;color:var(--cream);border-radius:8px}
+.pricing small,.pricing p,.pricing dt{color:var(--muted)}
+.pricing strong{font:normal 36px Georgia;color:var(--light)}
+.pricing dl{display:grid;grid-template-columns:1fr auto;gap:9px;margin:0;font-size:14px}
+.pricing dd{margin:0;text-align:right;font-weight:600}
+.pricing [role=alert]{color:#ffa98a}
+.pricing details{border-top:1px solid var(--line);padding:16px 0}
+.pricing summary{cursor:pointer;color:var(--light)}
+@media(max-width:800px){.pr-grid{grid-template-columns:100%}.pricing aside{margin:0}}
+@media(max-width:520px){.pricing fieldset{grid-template-columns:100%}}

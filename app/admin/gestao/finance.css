@@ -1,0 +1,8 @@
+.fin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 26px}
+.finance .mg-stats{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+.finance .mg-stats strong{font-size:clamp(19px,2vw,26px);overflow-wrap:anywhere}
+.finance label,.finance article,.finance fieldset{min-width:0;overflow-wrap:anywhere}
+.fin-chart{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.fin-chart i{display:block;height:7px;background:var(--gold);border-radius:5px;margin:4px 0}
+.fin-chart i:last-child{background:#869d9c}
+.fin-chart b{font-size:14px}

@@ -1,0 +1,26 @@
+# V0.5: modelo de roteamento somente. NÃO implantar: requer PostgreSQL dedicado, migração, secrets, TLS e revisão de segurança.
+# EXEMPLO: não implantar antes de validar domínio, imagem ARM64, segurança e backup.
+version: '3.8'
+services:
+  app:
+    image: ghcr.io/serjaoberrantero1986/artdecor3d:SUBSTITUIR_TAG
+    networks: [proxy, internal]
+    deploy:
+      replicas: 1
+      resources:
+        limits: {cpus: '1.0', memory: 768M}
+      labels:
+        - traefik.enable=true
+        - traefik.swarm.network=EducaProNet
+        - traefik.http.routers.artdecor3d.rule=Host(`SUBSTITUIR_DOMINIO`)
+        - traefik.http.routers.artdecor3d.entrypoints=websecure
+        - traefik.http.routers.artdecor3d.tls=true
+        - traefik.http.routers.artdecor3d.tls.certresolver=letsencryptresolver
+        - traefik.http.services.artdecor3d.loadbalancer.server.port=3000
+networks:
+  proxy:
+    external: true
+    name: EducaProNet
+  internal:
+    driver: overlay
+    internal: true

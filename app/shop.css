@@ -1,0 +1,28 @@
+.shop{width:min(1120px,92%);margin:auto;padding:24px 0 80px;overflow-wrap:anywhere}
+.shop nav,.shop-buttons,.shop-line{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.shop nav{margin:0 54px 48px 0}
+.shop h1{font:normal clamp(38px,6vw,68px) Georgia;margin:12px 0 24px}
+.shop h2{font:600 21px system-ui;letter-spacing:normal;margin:0 0 12px}
+.shop a,.shop strong,.shop [role=status]{color:var(--light)}
+.shop a.primary{color:#17120b}
+.shop p,.shop small,.shop label{color:var(--muted);font-size:14px}
+.shop p{margin:10px 0}
+.shop .shop-test,.shop [role=alert]{padding:14px;border-left:3px solid var(--gold);background:#d4af3714;margin-bottom:20px}
+.shop [role=alert]{position:sticky;bottom:10px;background:var(--panel)}
+.shop fieldset{border:0;padding:0;margin:0;min-width:0}
+.shop-columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+.shop section{padding:clamp(16px,3vw,28px);background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 20px}
+.shop section:target{border-color:var(--gold)}
+.shop-line{padding:14px 0;border-top:1px solid var(--line);justify-content:space-between}
+.shop-line img{width:68px;height:76px;object-fit:cover;border-radius:6px}
+.shop-line div{flex:1;min-width:0}
+.shop-buttons{margin-top:14px}
+.shop-buttons button:not([class]){width:36px;height:36px;background:var(--bg);color:var(--cream);border:1px solid var(--line);border-radius:6px}
+.shop-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shop label{display:grid;gap:6px;min-width:0}
+.shop input,.shop select{border:1px solid var(--line);border-radius:7px;width:100%;min-width:0;color:var(--cream);background:var(--bg);padding:12px}
+.shop-total{display:block;font:normal 34px Georgia;margin:10px 0 20px}
+.shop-address{margin:20px 0;border-top:1px solid var(--line);padding-top:16px}
+.shop-address h3{font-size:17px;margin-bottom:14px}
+@media(max-width:800px){.shop-columns{grid-template-columns:100%}}
+@media(max-width:520px){.shop-fields{grid-template-columns:100%}.shop-line div{flex-basis:65%}}

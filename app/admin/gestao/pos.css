@@ -1,0 +1,17 @@
+.pos-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:24px}
+.pos-columns fieldset{margin:0}
+.pos-products{max-height:58vh;overflow:auto;padding-right:6px}
+.pos .pos-products article div:first-child{flex-basis:150px}
+.pos .pos-products h2{font-size:16px}
+.pos-line{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.pos-line p,.pos-line button{grid-column:1/-1;margin:0;justify-self:start}
+.pos-line [role=alert]{color:var(--light);font-weight:600}
+.pos-buttons{display:flex;gap:12px;flex-wrap:wrap}
+.pos-receipt{max-width:520px;padding:22px;margin:18px 0;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+.pos-receipt>div{border-block-start:1px dashed var(--line);padding-top:12px;break-inside:avoid}
+@media(max-width:1020px){.pos-columns{grid-template-columns:minmax(0,1fr)}.pos-products{max-height:32vh}}
+@media print{
+  body:has(.pos-receipt) button,.pos section>:not(.pos-receipt){display:none!important}
+  .management.pos section,.pos-receipt{margin:0;padding:0;border:none}
+  .pos-receipt,.pos-receipt *{color:black!important;background:white!important}
+}

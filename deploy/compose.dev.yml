@@ -1,0 +1,21 @@
+# Exclusivamente para o Docker Desktop LOCAL, não para o servidor EducaPro.
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: artdecor3d_dev
+      POSTGRES_USER: artdecor_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure o arquivo .env.db-admin}
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U artdecor_owner -d artdecor3d_dev']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+volumes:
+  pgdata:
