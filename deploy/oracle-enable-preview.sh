@@ -4,14 +4,14 @@ set -euo pipefail
 die(){ printf '%s\n' "$*" >&2; exit 1; }
 [[ -t 0 ]] || die 'Execute no terminal interativo.'
 service=artdecor3d_app
-sudo -v
-[[ "$(sudo docker service inspect "$service" --format '{{index .Spec.Labels "com.docker.stack.namespace"}}')" == artdecor3d ]] || die 'Stack incorreta.'
-[[ "$(sudo docker service inspect "$service" --format '{{index .Spec.Labels "traefik.enable"}}')" == false ]] || die 'Roteamento já alterado; não repetir.'
-ports="$(sudo docker service inspect "$service" --format '{{json .Endpoint.Ports}}')"
+[[ "$(sudo -n whoami)" == root ]] || die 'Acesso administrativo indisponível.'
+[[ "$(sudo -n docker service inspect "$service" --format '{{index .Spec.Labels "com.docker.stack.namespace"}}')" == artdecor3d ]] || die 'Stack incorreta.'
+[[ "$(sudo -n docker service inspect "$service" --format '{{index .Spec.Labels "traefik.enable"}}')" == false ]] || die 'Roteamento já alterado; não repetir.'
+ports="$(sudo -n docker service inspect "$service" --format '{{json .Endpoint.Ports}}')"
 [[ "$ports" == null || "$ports" == '[]' ]] || die 'Aplicação com portas publicadas.'
-[[ "$(sudo docker network inspect EducaProNet --format '{{.Driver}} {{.Scope}}')" == 'overlay swarm' ]] || die 'Rede proxy incorreta.'
-netid="$(sudo docker network inspect EducaProNet --format '{{.Id}}')"
-sudo docker service inspect traefik_traefik --format '{{range .Spec.TaskTemplate.Networks}}{{println .Target}}{{end}}' | grep -Fxq "$netid" || die 'Traefik não conectado à rede proxy.'
+[[ "$(sudo -n docker network inspect EducaProNet --format '{{.Driver}} {{.Scope}}')" == 'overlay swarm' ]] || die 'Rede proxy incorreta.'
+netid="$(sudo -n docker network inspect EducaProNet --format '{{.Id}}')"
+sudo -n docker service inspect traefik_traefik --format '{{range .Spec.TaskTemplate.Networks}}{{println .Target}}{{end}}' | grep -Fxq "$netid" || die 'Traefik não conectado à rede proxy.'
 # Não instalar pacotes: usa crypt da distribuição Ubuntu 22.04.
 hash="$(python3 -W ignore::DeprecationWarning -c '
 import crypt, getpass, sys, re
@@ -24,7 +24,7 @@ if not h or not re.fullmatch(r"\$2[aby]\$12\$[./A-Za-z0-9]{53}",h): sys.exit("N�
 print(h)
 ')"
 [[ -n "$hash" ]] || die 'Hash vazio.'
-sudo docker service update --detach=false \
+sudo -n docker service update --detach=false \
   --network-add EducaProNet \
   --label-add 'traefik.enable=true' \
   --label-add 'traefik.swarm.network=EducaProNet' \
