@@ -1,0 +1,29 @@
+name: ArtDecor - Imagem ARM64
+on:
+  push:
+    branches: ['deploy/oracle-v0.8.6']
+    paths:
+      - '.github/workflows/oracle-image.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar e testar no ARM64
+        run: |
+          docker build --platform linux/arm64 --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA" .
+          docker image inspect "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA" --format '{{.Architecture}}' | grep -x arm64
+      - name: Publicar imagem versionada
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
+          docker logout ghcr.io
