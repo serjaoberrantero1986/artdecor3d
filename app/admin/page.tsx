@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {useEffect,useState,type FormEvent} from 'react';
 import {api,useAccount} from '../account-context';
 import './admin.css';
@@ -92,7 +93,7 @@ function Catalog(){
       {!visible.length&&<p>Nenhum produto encontrado.</p>}
       {visible.map(p=><article key={p.id}><div><small>{p.code} · {p.category}</small><h2>{p.name}</h2>
       <p>{format(+p.width_cm)} × {format(+p.height_cm)} cm · {p.material}</p></div><span>{states[p.status]} · {p.published?'Publicado':'Fora da loja'}</span>
-      <div><a className="secondary" href={'/admin/fotos?id='+p.id}>Fotos e publicação</a> <a className="primary" href={'/admin/precos?id='+p.id}>Precificar</a> <button className="secondary" onClick={()=>{setMessage('');setForm(p)}}>Editar</button> <button className="text-button" onClick={()=>create(p)}>Duplicar</button></div></article>)}</>:!message&&<p>Carregando catálogo…</p>}
+      <div><Link className="secondary" href={'/admin/fotos?id='+p.id}>Fotos e publicação</Link> <Link className="primary" href={'/admin/precos?id='+p.id}>Precificar</Link> <button className="secondary" onClick={()=>{setMessage('');setForm(p)}}>Editar</button> <button className="text-button" onClick={()=>create(p)}>Duplicar</button></div></article>)}</>:!message&&<p>Carregando catálogo…</p>}
     </section>
   </main>;
 }
