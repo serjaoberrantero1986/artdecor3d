@@ -4,6 +4,16 @@ on:
     branches: ['deploy/oracle-v0.8.6']
     paths:
       - '.github/workflows/oracle-image.yml'
+      - 'app/**'
+      - 'lib/**'
+      - 'public/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'package*.json'
+      - 'next.config.*'
+      - 'tsconfig.json'
+      - 'tests/**'
+      - 'db/**'
   workflow_dispatch:
 permissions:
   contents: read
