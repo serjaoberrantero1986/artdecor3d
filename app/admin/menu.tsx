@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {modules} from '../../lib/management';
 
 export default function Menu({current}:{current:string}){
@@ -8,6 +9,6 @@ export default function Menu({current}:{current:string}){
     ['conta','Minha conta','/conta'],['loja','Voltar à loja ↗','/']
   ];
   return <aside className="admin-menu"><img src="/images/logo.png" alt="ArtDecor 3D"/><span className="eyebrow">GESTÃO</span>
-    <nav aria-label="Gestão">{links.map(([key,label,href])=><a key={key} href={href} aria-current={key===current?'page':undefined}>{label}</a>)}</nav>
+    <nav aria-label="Gestão">{links.map(([key,label,href])=><Link key={key} href={href} aria-current={key===current?'page':undefined}>{label}</Link>)}</nav>
   </aside>;
 }
