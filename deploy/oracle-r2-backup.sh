@@ -77,8 +77,68 @@ with open(sys.argv[1],"x") as f:
   printf '%s\n' "$b" > "$cfg/.r2-recovery-verified"
   printf 'RECUPERACAO R2 OK: %s\n' "$obj"
 }
+daily(){
+  export LC_ALL=C
+  stamp="${b#backup-}"
+  iso="${stamp:0:4}-${stamp:4:2}-${stamp:6:2}T${stamp:9:2}:${stamp:11:2}:${stamp:13:2}Z"
+  [[ "$(TZ=America/Sao_Paulo date -d "$iso" +%F)" == "$(TZ=America/Sao_Paulo date +%F)" ]] || die 'Nenhum backup local do dia; envio e limpeza suspensos.'
+  [[ "$(date -d "$iso" +%s)" -le "$(date +%s)" ]] || die 'Data do backup no futuro.'
+  send
+  # Só remove objetos de formato conhecido, após validar a cópia nova.
+  # Não usa sync, purge, delete recursivo nem altera outros buckets.
+  cutoff="backup-$(date -u -d '30 days ago' +%Y%m%dT%H%M%SZ).tar.age"
+  rc lsf --files-only --max-depth 1 "$remote" > "$tmp/objects.txt"
+  grep -Fxq "$obj" "$tmp/objects.txt" || die 'Cópia atual não aparece na listagem; limpeza suspensa.'
+  while IFS= read -r old; do
+    [[ "$old" =~ ^backup-[0-9]{8}T[0-9]{6}Z\.tar\.age$ ]] || continue
+    [[ "$old" != "$obj" && "$old" < "$cutoff" && "$old" < "$obj" ]] || continue
+    rc deletefile "$remote/$old"
+    printf 'Retencao: removido %s\n' "$old"
+  done < "$tmp/objects.txt"
+  printf '%s\n' "$b" > "$cfg/.r2-daily-verified"
+  printf 'R2 DIARIO OK: %s\n' "$obj"
+}
+enable_timer(){
+  [[ -s "$cfg/.r2-recovery-verified" ]] || die 'Teste a recuperação externa primeiro.'
+  [[ -x /usr/local/sbin/artdecor3d-r2 ]] || die 'Instale o script.'
+  systemd-analyze calendar '*-*-* 03:30:00 America/Sao_Paulo'
+  for unit in artdecor3d-r2.service artdecor3d-r2.timer; do
+    [[ ! -e "/etc/systemd/system/$unit" ]] || die "Unidade já existe: $unit. Não sobrescrever."
+  done
+  cat > /etc/systemd/system/artdecor3d-r2.service <<'UNIT'
+[Unit]
+Description=Backup externo criptografado ArtDecor 3D
+Wants=network-online.target
+After=network-online.target artdecor3d-backup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/artdecor3d-r2 daily
+TimeoutStartSec=30min
+Nice=10
+UMask=0077
+UNIT
+  cat > /etc/systemd/system/artdecor3d-r2.timer <<'UNIT'
+[Unit]
+Description=Envio diario ArtDecor 3D R2 as 03h30 Sao Paulo
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 America/Sao_Paulo
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemd-analyze verify /etc/systemd/system/artdecor3d-r2.service /etc/systemd/system/artdecor3d-r2.timer
+  systemctl daemon-reload
+  systemctl enable --now artdecor3d-r2.timer
+  systemctl list-timers --all artdecor3d-r2.timer artdecor3d-backup.timer --no-pager
+}
 case "${1:-}" in
   send) send;;
+  daily) daily;;
+  enable-timer) enable_timer;;
   recovery-test) test_recovery;;
-  *) die 'Uso: artdecor3d-r2 {send|recovery-test}';;
+  *) die 'Uso: artdecor3d-r2 {send|recovery-test|daily|enable-timer}';;
 esac
