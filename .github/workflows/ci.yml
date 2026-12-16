@@ -13,3 +13,110 @@ jobs:
       - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - run: npm test
       - run: npm run build
+
+  integration:
+    name: Integração PostgreSQL (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [integration, shop, management]
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      INTEGRATION_SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: PostgreSQL descartável, migrações e teste HTTP
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          # Nunca usar um runner próprio, daemon remoto ou credencial de produção.
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          case "$INTEGRATION_SUITE" in
+            integration|shop|management) ;;
+            *) exit 1 ;;
+          esac
+          [[ ! -e .env.local && ! -L .env.local ]]
+          [[ ! -e .env.db-admin && ! -L .env.db-admin ]]
+          unset DATABASE_URL DATABASE_URL_FILE ADMIN_DATABASE_URL POSTGRES_PASSWORD DATABASE_APP_PASSWORD APP_ORIGIN ALLOW_REGISTRATION
+          tmp=$(mktemp -d)
+          db_name="artdecor-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$INTEGRATION_SUITE"
+          db_id=''
+          app_pid=''
+          docker_local() { docker --host unix:///var/run/docker.sock "$@"; }
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            set +e
+            if [[ -n "$app_pid" ]]; then
+              kill "$app_pid" 2>/dev/null
+              wait "$app_pid" 2>/dev/null
+            fi
+            if (( rc != 0 )) && [[ -f "$tmp/next.log" ]]; then
+              echo 'Últimas mensagens da aplicação de teste:'
+              tail -n 100 "$tmp/next.log"
+            fi
+            if [[ -n "$db_id" ]]; then
+              docker_local rm -f -v "$db_id" >/dev/null 2>&1 || {
+                echo '::error::Não foi possível remover o PostgreSQL temporário.'
+                rc=1
+              }
+            fi
+            rm -f -- .env.local .env.db-admin
+            rm -rf -- "$tmp"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          owner=$(openssl rand -hex 32)
+          app=$(openssl rand -hex 32)
+          echo "::add-mask::$owner"
+          echo "::add-mask::$app"
+          printf 'POSTGRES_DB=artdecor3d_dev\nPOSTGRES_USER=artdecor_owner\nPOSTGRES_PASSWORD=%s\n' "$owner" > "$tmp/postgres.env"
+          printf 'APP_ORIGIN=http://localhost:3000\nALLOW_REGISTRATION=true\nDATABASE_URL=postgresql://artdecor_app:%s@127.0.0.1:55432/artdecor3d_dev\n' "$app" > .env.local
+          printf 'POSTGRES_PASSWORD=%s\nDATABASE_APP_PASSWORD=%s\nADMIN_DATABASE_URL=postgresql://artdecor_owner:%s@127.0.0.1:55432/artdecor3d_dev\n' "$owner" "$app" "$owner" > .env.db-admin
+          unset owner app
+
+          db_id=$(docker_local run -d --name "$db_name" \
+            --label artdecor.ci.integration=true \
+            --publish 127.0.0.1:55432:5432 \
+            --env-file "$tmp/postgres.env" postgres:17.12-bookworm)
+          ready=false
+          for i in $(seq 1 60); do
+            if docker_local exec "$db_id" pg_isready -h 127.0.0.1 -U artdecor_owner -d artdecor3d_dev >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          [[ "$ready" == true ]] || { echo 'PostgreSQL de teste não ficou pronto.'; exit 1; }
+          npm run db:migrate
+          docker_local exec "$db_id" psql -U artdecor_owner -d artdecor3d_dev -Atc 'SELECT count(*) FROM ad_schema_migrations' | grep -qx 12
+
+          npm run build
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$tmp/next.log" 2>&1 &
+          app_pid=$!
+          ready=false
+          for i in $(seq 1 60); do
+            kill -0 "$app_pid" 2>/dev/null || break
+            if curl --noproxy '*' --fail --silent --max-time 3 http://127.0.0.1:3000/api/health >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          [[ "$ready" == true ]] || { echo 'Aplicação local não ficou pronta.'; exit 1; }
+          curl --noproxy '*' --fail --silent --max-time 5 http://127.0.0.1:3000/api/account/me |
+            node -e 'let s=""; process.stdin.on("data",d=>s+=d); process.stdin.on("end",()=>{const x=JSON.parse(s);if(x.user!==null||x.registration!==true)process.exit(1)})'
+          timeout 5m npm run "test:$INTEGRATION_SUITE"
+          echo "SUÍTE $INTEGRATION_SUITE APROVADA"
