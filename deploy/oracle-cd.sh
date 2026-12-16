@@ -45,8 +45,15 @@ if not ok: sys.exit("Configuração de segurança do serviço divergente.")
 ' || return 1
   a="$(docker network inspect artdecor3d_internal --format '{{.Id}}')" || return 1
   p="$(docker network inspect EducaProNet --format '{{.Id}}')" || return 1
-  actual="$(docker service inspect "$service" --format '{{range .Spec.TaskTemplate.Networks}}{{println .Target}}{{end}}' | sort)" || return 1
-  [[ "$actual" == "$(printf '%s\n%s\n' "$a" "$p" | sort)" ]] || return 1
+  # Compare JSON, not Go-template lines (Docker adds a trailing newline).
+  docker service inspect "$service" | python3 -c '
+import json,sys
+s=json.load(sys.stdin)[0]
+actual=[n["Target"] for n in s["Spec"]["TaskTemplate"].get("Networks",[])]
+if sorted(actual)!=sorted(sys.argv[1:]):
+    sys.exit("Redes divergentes: esperado exatamente o par autorizado.")
+' "$a" "$p" || return 1
+  printf '%s\n' 'Protecoes e redes: OK'
 }
 manifest(){
   get "$api/contents/deploy/oracle-release.json?ref=deploy%2Foracle-approved" > "$tmp/manifest.json"
@@ -86,12 +93,12 @@ PY
 }
 probe(){
   local wanted="$1" cid expected
-  [[ "$(current)" == "$wanted" ]] || return 1
+  [[ "$(current)" == "$wanted" ]] || { echo "Probe: digest do servico divergente." >&2; return 1; }
   expected="$(docker image inspect "$wanted" --format '{{.Id}}')" || return 1
   cid="$(docker ps -q --filter label=com.docker.swarm.service.name="$service" --filter status=running)" || return 1
   [[ "$cid" =~ ^[a-f0-9]{12,64}$ ]] || return 1
   [[ "$(docker inspect "$cid" --format '{{.Image}}')" == "$expected" ]] || return 1
-  [[ "$(docker inspect "$cid" --format '{{.State.Health.Status}}')" == healthy ]] || return 1
+  [[ "$(docker inspect "$cid" --format '{{.State.Health.Status}}')" == healthy ]] || { echo "Probe: container nao saudavel." >&2; return 1; }
   timeout 25s docker exec "$cid" node -e '
 const fs=require("fs"), {Client}=require("pg");
 (async()=>{
@@ -107,8 +114,8 @@ const fs=require("fs"), {Client}=require("pg");
   if(p==="/api/account/me"){const j=await res.json();if(j.user!==null||j.registration!==false)throw Error("account");}
  }
  }finally{await c.end();}
-})().catch(()=>process.exit(1))
-' >/dev/null 2>&1 || return 1
+})().catch(()=>{console.error("Probe: falha na verificacao interna do banco ou HTTP.");process.exit(1)})
+' || return 1
   [[ "$(curl --proto '=https' --max-time 15 -sS -o /dev/null -w '%{http_code}' --resolve artdecor.educapro.site:443:127.0.0.1 https://artdecor.educapro.site/)" == 401 ]] || return 1
   [[ "$(curl --proto '=https' --max-time 15 -sS -o /dev/null -w '%{http_code}' https://artdecor.educapro.site/)" == 401 ]] || return 1
 }
@@ -136,6 +143,8 @@ check(){
     [[ "$previous" == "$baseline_image" && "$target" == "$baseline_image" && "$revision" == "$baseline" ]] || die 'Versão inicial divergente; não alterar serviço.'
     wait_probe "$previous" || die 'Validação inicial falhou.'
     printf '%s\n' "$previous" > "$state/current"
+    printf '%s\n' 'CD OK: versao aprovada ja instalada; nenhum servico atualizado.'
+    return
   fi
   [[ "$previous" == "$(cat "$state/current")" ]] || die 'Imagem alterada fora da automação; revisar manualmente.'
   if [[ "$target" == "$previous" ]]; then
@@ -213,7 +222,14 @@ UNIT
   systemctl list-timers --all artdecor3d-deploy.timer --no-pager
 }
 case "${1:-}" in
+  diagnose)
+    guard || die 'Configuracao de seguranca divergente.'
+    manifest
+    [[ "$(current)" == "$target" ]] || die 'Versao aprovada diferente da atual; diagnostico nao implanta.'
+    probe "$target" || die 'Verificacao da aplicacao falhou.'
+    printf '%s\n' 'DIAGNOSTICO CD OK: nenhuma alteracao no servico.'
+    ;;
   check) check;;
   enable-timer) enable_timer;;
-  *) die 'Uso: artdecor3d-deploy {check|enable-timer}';;
+  *) die 'Uso: artdecor3d-deploy {diagnose|check|enable-timer}';;
 esac
