@@ -42,11 +42,11 @@ and {"ALLOW_REGISTRATION=false","APP_ORIGIN=https://artdecor.educapro.site","DAT
 and any(x.get("SecretName")=="artdecor3d_app_database_url" and x.get("File",{}).get("Name")=="database_url" for x in secret)
 and not c.get("Mounts"))
 if not ok: sys.exit("Configuração de segurança do serviço divergente.")
-'
-  a="$(docker network inspect artdecor3d_internal --format '{{.Id}}')"
-  p="$(docker network inspect EducaProNet --format '{{.Id}}')"
-  actual="$(docker service inspect "$service" --format '{{range .Spec.TaskTemplate.Networks}}{{println .Target}}{{end}}' | sort)"
-  [[ "$actual" == "$(printf '%s\n%s\n' "$a" "$p" | sort)" ]] || die 'Redes inesperadas.'
+' || return 1
+  a="$(docker network inspect artdecor3d_internal --format '{{.Id}}')" || return 1
+  p="$(docker network inspect EducaProNet --format '{{.Id}}')" || return 1
+  actual="$(docker service inspect "$service" --format '{{range .Spec.TaskTemplate.Networks}}{{println .Target}}{{end}}' | sort)" || return 1
+  [[ "$actual" == "$(printf '%s\n%s\n' "$a" "$p" | sort)" ]] || return 1
 }
 manifest(){
   get "$api/contents/deploy/oracle-release.json?ref=deploy%2Foracle-approved" > "$tmp/manifest.json"
@@ -127,7 +127,8 @@ update_image(){
     --image "$1" "$service"
 }
 check(){
-  guard
+  guard || die 'Configuração de segurança divergente.'
+  [[ ! -e "$state/pending" ]] || die 'Implantação anterior interrompida; revisão manual obrigatória.'
   manifest
   previous="$(current)"
   [[ "$previous" =~ ^ghcr\.io/serjaoberrantero1986/artdecor3d@sha256:[a-f0-9]{64}$ ]] || die 'Imagem atual não fixada por digest.'
@@ -142,7 +143,6 @@ check(){
     printf '%s\n' 'CD OK: versão aprovada já instalada; nenhum serviço atualizado.'
     return
   fi
-  [[ ! -e "$state/pending" ]] || die 'Implantação anterior interrompida; revisão manual obrigatória.'
   if [[ -s "$state/failed" && "$(cat "$state/failed")" == "$target" ]]; then die 'Versão já falhou; não repetir automaticamente.'; fi
   verify_ci
   wait_probe "$previous" || die 'Versão anterior não saudável; atualização suspensa.'
@@ -156,8 +156,7 @@ check(){
   timeout 15m /usr/local/sbin/artdecor3d-r2 send
   printf '%s\n%s\n' "$previous" "$target" > "$state/pending"
   sync -f "$state"
-  if update_image "$target" && wait_probe "$target"; then
-    guard
+  if update_image "$target" && wait_probe "$target" && guard; then
     printf '%s\n' "$target" > "$state/current.tmp"
     mv -T "$state/current.tmp" "$state/current"
     rm -- "$state/pending"
@@ -170,7 +169,7 @@ check(){
       update_image "$previous" || die 'Reversão falhou; intervenção manual necessária.'
     fi
     wait_probe "$previous" || die 'Versão anterior não saudável; intervenção manual necessária.'
-    guard
+    guard || die 'Configuração de segurança divergente após reversão.'
     rm -- "$state/pending"
     sync -f "$state"
     die 'CD: nova versão rejeitada; imagem anterior restaurada e validada.'
