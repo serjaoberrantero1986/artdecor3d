@@ -43,7 +43,7 @@ Não há replicação contínua, PITR/WAL arquivado nem garantia de zero perda d
 
 ## 3. Primeira resposta (servidor existente)
 
-Comandos de leitura; não imprimir inspect completo de secrets, serviços ou configuração Rclone. Não colar logs com dados pessoais. Executar cada bloco separadamente.
+Comandos de leitura; não imprimir inspect completo de secrets, serviços ou configuração Rclone. Não colar logs com dados pessoais. Executar cada bloco separadamente. Em blocos de recuperação que alteram recursos, usar um shell bash dedicado com set -euo pipefail (falha interrompe a sessão); não continuar após erro.
 
 ```bash
 sudo -n docker service ls --format 'table {{.Name}}\t{{.Replicas}}'
@@ -94,9 +94,10 @@ Executar em **máquina de recuperação confiável**, preferencialmente nova e i
 
 Na Cloudflare, confirmar conta e bucket corretos. Emitir token S3 Object Read Only restrito ao bucket para resgate (o token de rotina requer leitura/escrita, incluindo deleção). Configurar remoto artdecor-r2 via rclone config, tipo S3, provider Cloudflare, endpoint da conta R2, região auto, credenciais fornecidas interativamente; não usar argv, GitHub ou chat. Bucket não precisa ser público. Proteger o arquivo rclone.conf 0600. Revogar token temporário ao terminar.
 
-Bloco de recuperação em shell bash do operador nessa máquina, não no servidor antigo; substituir o nome de objeto pelo escolhido na listagem:
+Bloco de recuperação em shell bash dedicado do operador nessa máquina, não no servidor antigo; ativar set -euo pipefail antes dos comandos e interromper em qualquer erro. Substituir o nome de objeto pelo escolhido na listagem:
 
 ```bash
+set -euo pipefail
 umask 077
 WORK="$(mktemp -d "$HOME/artdecor-recovery.XXXXXXXX")"
 CFG="$WORK/rclone.conf"
@@ -154,11 +155,23 @@ with tarfile.open(sys.argv[1],"r:") as t:
         with t.extractfile(m) as src, (out/m.name).open("xb") as dst:
             shutil.copyfileobj(src,dst)
 PY
+python3 - "$WORK/files/SHA256SUMS" <<'PY'
+import pathlib,re,sys
+lines=pathlib.Path(sys.argv[1]).read_text(encoding="ascii").splitlines()
+names=[]
+for line in lines:
+    m=re.fullmatch(r"[0-9a-f]{64} [ *](artdecor3d\.dump|toc\.txt|metadata\.txt)",line)
+    if not m:
+        raise SystemExit("Checksum com nome ou formato inesperado.")
+    names.append(m.group(1))
+if len(names)!=3 or set(names)!={"artdecor3d.dump","toc.txt","metadata.txt"}:
+    raise SystemExit("Lista de checksums incompleta ou duplicada.")
+PY
 (cd "$WORK/files" && sha256sum -c SHA256SUMS)
 cat "$WORK/files/metadata.txt"
 ```
 
-Antes de usar SHA256SUMS de fonte não confiável, verificar que contém exclusivamente três entradas esperadas, sem nomes absolutos, ../ ou links; não executar conteúdo do tar. Se qualquer comando falhar, parar. Remover chave temporária também em caso de erro; exclusão normal de arquivo não garante apagamento físico em SSD, por isso usar armazenamento criptografado. Manter arquivo recuperado protegido até encerramento e revogação do token.
+A validação acima rejeita entradas inesperadas em SHA256SUMS antes de ler arquivos; não executar conteúdo do tar. Um dump PostgreSQL também pode conter código SQL: restaurar somente backup de origem confiável e fazer a primeira restauração no laboratório isolado. Se qualquer comando falhar, parar. Remover chave temporária também em caso de erro; exclusão normal de arquivo não garante apagamento físico em SSD, por isso usar armazenamento criptografado. Manter arquivo recuperado protegido até encerramento e revogação do token.
 
 ## 6. Validação do dump sem acessar produção
 
@@ -170,10 +183,10 @@ TEST="$(docker run -d --rm --network none --memory 1024m --cpus 0.5 \
   --label artdecor3d.purpose=dr-restore-test \
   -e POSTGRES_DB=artdecor3d_restore_test -e POSTGRES_USER=artdecor_owner \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.12-bookworm)"
-docker exec "$TEST" pg_isready -h 127.0.0.1 -U artdecor_owner -d artdecor3d_restore_test
+docker exec "$TEST" pg_isready -h 127.0.0.1 -U artdecor_owner -d artdecor3d_restore_test || echo "Ainda inicializando; nao restaurar antes de ficar pronto."
 ```
 
-Se ainda inicializando, repetir apenas pg_isready. Confirmar destino. A role proprietária foi criada pelo entrypoint; a role referenciada nos GRANTs precisa existir antes do restore.
+Se ainda inicializando, repetir apenas pg_isready (a inicialização pode levar alguns segundos; nesse teste de prontidão, retorno não zero é esperado). Confirmar destino. A role proprietária foi criada pelo entrypoint; a role referenciada nos GRANTs precisa existir antes do restore.
 
 ```bash
 docker exec "$TEST" psql -X -w -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d_restore_test \
