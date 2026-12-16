@@ -1,0 +1,248 @@
+# ArtDecor 3D — Auditoria técnica e funcional e roadmap até v1.0.0
+
+**Data de referência:** 16/12/2026  
+**Estado:** proposta de planejamento para revisão do responsável; não constitui homologação comercial.  
+**Escopo:** aplicação ArtDecor 3D, processos industriais e comerciais, segurança, qualidade, infraestrutura e recuperação. Nenhuma alteração operacional autorizada por este documento.
+
+## 1. Resumo executivo
+
+A ArtDecor 3D — Onde a arte ganha forma — combina vitrine de placas e molduras decorativas de gesso, calculadora de materiais, Studio de projetos e gestão de fabricação e comercialização. A base deve ser preservada: não há justificativa identificada para reescrever a arquitetura ou redesenhar a identidade visual.
+
+A principal prioridade é consolidar a qualidade da aplicação existente: automatizar os testes de integração com PostgreSQL descartável. Em seguida, resolver a integração dos pedidos do site com estoque, PDV e financeiro, antes de registrar vendas reais. A expansão de funcionalidades deve ser incremental e depender de critérios de aceite verificáveis.
+
+A infraestrutura já demonstrou implantação e retorno planejado por manifesto aprovado, backup preventivo local e remoto e rollback nativo do Swarm em serviço isolado. Ainda não há prova de todos os caminhos de falha do CD, ensaio integral de recuperação sem o servidor antigo ou confirmação dos primeiros ciclos de backup agendados. Não confundir funcionamento da infraestrutura com homologação da gestão comercial.
+
+## 2. Base, metodologia e limites
+
+| Referência | Valor auditado |
+|---|---|
+| Versão declarada | 0.8.5 em package.json |
+| Revisão autorizada | f812f0e88911f3dca979f71fac6429a4606b1226 |
+| Digest autorizado | sha256:debc95c4bb2c871626c87fceb384150b30ae9149bc880576ed4878ecde87f61c |
+| Branch de desenvolvimento | deploy/oracle-v0.8.6, f3018a44c532c8c5f39163cbf510c2680b68eff7 antes deste documento |
+| Branch de promoção | deploy/oracle-approved |
+| Arquitetura | Next.js, React, TypeScript/JavaScript, Node 22, PostgreSQL 17, Docker Swarm ARM64 |
+| Schema | 12 migrações, db/001 a db/012 |
+| Validação histórica | 42 testes unitários aprovados e build ARM64; três integrações reportadas como aprovadas localmente |
+
+Fontes de evidência:
+- [Árvore imutável da aplicação auditada](https://github.com/serjaoberrantero1986/artdecor3d/tree/f812f0e88911f3dca979f71fac6429a4606b1226).
+- [Manifesto autorizado](https://github.com/serjaoberrantero1986/artdecor3d/blob/deploy/oracle-approved/deploy/oracle-release.json), consultado em 16/12/2026; pode mudar em promoções futuras.
+- [Comparação entre revisão de produção e desenvolvimento](https://github.com/serjaoberrantero1986/artdecor3d/compare/f812f0e88911f3dca979f71fac6429a4606b1226...f3018a44c532c8c5f39163cbf510c2680b68eff7): marcador da API de saúde, cinco scripts operacionais adicionados e documentação DR; sem alterações nos módulos comerciais.
+- [CI da aplicação](https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/49665177546) e [build ARM64](https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/49665177536) da revisão autorizada.
+- [Histórico v0.8](progresso-v0.8.md) e [plano de recuperação](recuperacao-de-desastres.md).
+
+Método: leitura dos arquivos, rotas, regras de negócio, estrutura das migrações, scripts de integração e registros disponíveis; comparação de revisões. Os caminhos relativos apontam para a branch que contém este documento; a árvore imutável acima é a referência histórica.
+
+Não foram executados novos testes, scanners de dependências, testes de carga, inspeções de dados, navegação autenticada ou verificação dinâmica de vulnerabilidades. Não houve acesso à Oracle ou ao banco para esta auditoria. A identidade visual foi avaliada por componentes e recursos de código, sem julgamento de capturas recentes. Não é uma certificação de segurança, acessibilidade, adequação fiscal ou conformidade legal. Ausências significam funcionalidade não identificada no código revisado, não prova absoluta de inexistência fora dele.
+
+**Legenda:** implementado = código encontrado; parcial = fluxo existente com lacunas explícitas; validar = regras presentes que exigem ensaio; pendente = capacidade não encontrada ou decisão em aberto. Nenhuma classificação equivale a aceite de produção.
+
+## 3. Inventário funcional
+
+| Módulo | Estado | Recursos encontrados | Lacuna / validação |
+|---|---|---|---|
+| Site e vitrine | Implementado | Coleção dinâmica, filtros, inspiração, contatos, temas e layout responsivo | Testar mobile real, acessibilidade, desempenho, estados vazios e falha de banco; políticas comerciais antes da abertura |
+| Produtos | Implementado | Cadastro, duplicação, medidas, materiais, categorias, status, publicação | Distinguir alterações internas e públicas; validar dados comerciais |
+| Fotos | Implementado | Upload, recorte, rotação, capa, galeria e indicação de foto real/ilustrativa | Validar qualidade, limites e concorrência de upload; acompanhar crescimento dos backups |
+| Precificação | Implementado | Custo unitário, lote, receita técnica, taxas, margem, histórico e desconto | Custos reais, limites monetários e justificativas de venda abaixo do equilíbrio |
+| Rentabilidade | Validar | Custos recentes de insumos, margem e alertas | Diferenciar preço interno e publicado, regras de custo e alertas de dados incompletos |
+| Studio e calculadora | Implementado | Ambientes, superfícies, aberturas, perdas, paginação, perspectiva, cores e impressão | Desempenho, precisão física e compatibilidade de projetos antigos |
+| Projetos e orçamentos | Implementado | Persistência por conta, revisões e lista de materiais | Salvamento de modelos desativados, recuperação de edição e cotação comercial formal |
+| Contas | Parcial | Login, logout, cadastro configurável, sessão e proteção de origem | Recuperação de senha, MFA, gestão de sessões e permissões |
+| Loja e carrinho | Parcial | Visitante, conta, quantidades, revisão, endereço, retirada/entrega | Frete, prazo, disponibilidade e pagamento |
+| Pedidos | Parcial | Criação, histórico, estados, vínculo produtivo, baixa no encerramento | Recebimento, reserva, cancelamento/retorno após entrega |
+| Painel | Implementado | Compras, pedidos, alertas de margem, vencidos, produção e estoque | Precisão dos indicadores e definição de métricas |
+| Clientes | Implementado | Cadastro manual e perfis da loja | Deduplicação, controle de dados pessoais e permissões |
+| Fornecedores e insumos | Implementado | Cadastros, status, unidades, categorias e notas | Homologar unidades, compras e mudanças de cadastro |
+| Compras | Implementado | Histórico, lançamento e cancelamento com estoque e financeiro | Conciliação de compras antigas, vencimentos e duplicidade |
+| Estoque | Validar | Inventário, saldo, mínimo, histórico, entrada, consumo e proteção contra negativo | Reserva, rastreabilidade, inventário inicial e custo |
+| Fichas técnicas | Implementado | Versões, rendimento, consumo, custos adicionais | Validar fórmulas reais, perdas, rendimento e histórico |
+| Produção | Validar | Ordens, etapas, vínculo com pedido, consumo real e perdas | Duplicidade entre produção rápida e OP, ordens iniciadas interrompidas |
+| PDV | Validar | Loja/WhatsApp, desconto, troco, comprovante, cancelamento | Recebimento conferido pelo operador, sem integração fiscal ou bancária |
+| Financeiro | Parcial | Contas, extrato, caixa físico, reembolsos, resultado estimado | Pedidos web, parcelamento, saldo inicial, conciliação e recebíveis |
+| Relatórios | Parcial | Histórico de compras, filtros, CSV e comparativos | Indicadores de venda, produção, estoque e financeiro |
+| Infraestrutura | Implementado, validar | HTTPS, preview, ARM64, backups e CI/CD | Ciclos agendados, alertas, DR integral e caminhos de falha do CD |
+
+## 4. Análise por domínio e evidências
+
+### 4.1 Identidade visual, vitrine e catálogo
+[home.tsx](../app/home.tsx), [página do produto](../app/produtos/%5Bcodigo%5D/page.tsx), [storefront](../lib/server/storefront.ts), [cadastro](../app/api/admin/products/route.js), [publicação](../app/api/admin/gallery/route.js).
+
+Preservar marca, slogan, imagens aprovadas, composição editorial, temas e navegação. A aplicação inclui metadados por produto, alternativas textuais e recursos de acessibilidade, mas não há auditoria WCAG concluída. Homologação exige navegação por teclado, foco, contraste, zoom, mobile e teclado virtual, sem mudanças estéticas desnecessárias. Indexação está intencionalmente bloqueada no preview; não remover BasicAuth, noindex ou cadastro fechado antecipadamente.
+
+Modelos iniciais documentados, sem nova leitura do banco:
+| Código | Produto | Dimensões | Cobertura teórica |
+|---|---|---|---|
+| PD01 | Placa Diamante | 38 × 38 cm | 0,1444 m² |
+| PR01 | Placa Ripado | 39 × 39 cm | 0,1521 m² |
+| MM01 | Moldura Moderna | 49,5 × 16,5 cm | 0,495 m linear |
+| ME01 | Moldura Escadinha | 49,5 × 8 cm | 0,495 m linear |
+
+A edição interna não publica automaticamente os dados comerciais. A versão publicada deve permanecer controlada; adicionar indicação clara de divergência e revisão antes da publicação. Confirmar preços, fotos, dimensões, disponibilidade e condições de entrega com o responsável, sem inventar dados de catálogo.
+
+### 4.2 Precificação e rentabilidade
+[pricing.mjs](../lib/pricing.mjs), [API de preços](../app/api/admin/pricing/route.js), [profit.mjs](../lib/server/profit.mjs).
+
+Cálculos principais em BigInt, com custo por peça, lote ou ficha; taxas, margem, perdas, histórico e preço manual. Fórmula de referência: equilíbrio = custo total por peça / (1 - taxas); sugestão = custo total por peça / (1 - taxas - margem), arredondamento para cima em centavos. Não confundir margem com markup.
+
+Validar limites de conversão para Number, valores extremos, arredondamento, custo incompleto, descontos, mudanças de ficha e publicação concorrente. Distinguir margem projetada da margem realizada e preço interno do público. Confirmar taxas e rateios com dados reais. Venda com prejuízo pode ser autorizada no fluxo atual; propor permissão e justificativa auditada.
+
+### 4.3 Studio, calculadora e projetos
+[studio.mjs](../lib/studio.mjs), [studio.tsx](../app/studio.tsx), [visualizer.tsx](../app/visualizer.tsx), [calculadora](../app/calculator.tsx), [projetos](../app/api/cloud/projects/route.js), [validação](../lib/server/validation.mjs).
+
+Implementa paginação de área e comprimento, aberturas sem sobreposição, reserva e total por superfície/ambiente. Perspectiva por SVG/CSS não é um motor tridimensional fotorealista; estimativa conservadora não garante otimização de recortes ou exatidão de obra. Projetos guardam referências de modelo; testar abertura e salvamento quando produto é alterado, desativado ou não publicado. Testar limites de superfície, dimensões e desempenho, exportação/impressão, edição simultânea e isolamento por conta. Melhorias futuras: rascunhos locais seguros, histórico e cotação comercial versionada, sem prometer realidade aumentada.
+
+### 4.4 Loja, pedido e recebimento
+[API shop](../app/api/shop/%5Baction%5D/route.js), [transições](../lib/shop.ts), [carrinho](../app/carrinho/page.tsx), [pedidos](../app/orders.tsx).
+
+Checkout valida revisão do carrinho, preço publicado, perfil e endereço; repetição de checkout usa pedido da mesma revisão. Pedido passa por pending, confirmed, preparing, ready, completed ou cancelled. Conclusão executa baixa de estoque na mesma transação da mudança de estado, com proteção de saldo; não gera receita financeira. Não há reserva na confirmação. Cancelamento após completed não é fluxo previsto.
+
+**Lacuna confirmada, não falha oculta:** pedidos de teste do site foram explicitamente excluídos da receita em v0.8.5. Antes de vendas reais, escolher regra de recebimento, vínculo único por pedido, pagamento/estorno e prevenção de registro duplo no PDV. Definir ciclo de disponibilidade para pronta entrega e sob encomenda. Pagamento online, conciliação, cálculo de frete e prazo automatizado não foram encontrados. Não confundir pedido confirmado com dinheiro recebido.
+
+### 4.5 Gestão, compras, estoque e produção
+[API gestão](../app/api/admin/management/%5Bmodule%5D/route.js), [stock.mjs](../lib/server/stock.mjs), [production.mjs](../lib/server/production.mjs), [relatórios](../app/admin/gestao/history.tsx).
+
+Compras integram entrada de insumos e contas a pagar em transação; cancelamento reverte estoque e anula pendência ou cria crédito quando pago. Estoque usa movimentos, revisões, bloqueio transacional compartilhado e restrição de saldo. Fichas técnicas versionadas e OP preservam versão planejada, consumo real e perdas. A conclusão de produção não altera automaticamente pedido.
+
+Produção rápida pelo estoque e OP são caminhos separados, explicitamente documentados: registrar o mesmo lote nos dois caminhos pode duplicar movimentos com identificadores diferentes. Propor referência única de lote e prevenção de duplicidade, preservando operações legítimas. OP iniciada ou em secagem não tem caminho de cancelamento previsto no estado atual; definir interrupção, perda e destinação de insumos antes de implementar. Validar corrida entre pedidos, compras, PDV e fabricação. O modelo de custo recente é gerencial, não um método contábil de avaliação certificado.
+
+Histórico de compras possui CSV, filtros e comparativos; considerar paginação em listas extensas e exportações com permissão e proteção de dados. Indicadores podem contabilizar cliente manual e web separadamente; definir deduplicação e semântica.
+
+### 4.6 PDV e financeiro
+[pos.mjs](../lib/server/pos.mjs), [cálculo PDV](../lib/pos.mjs), [finance.mjs](../lib/server/finance.mjs), [interface financeiro](../app/admin/gestao/finance.tsx).
+
+PDV registra venda e recebimento, desconto, troco, cliente opcional, estoque, comprovante não fiscal e cancelamento. Cancelamento recompõe estoque e cria obrigação de reembolso, sem marcar devolução financeira automaticamente. Pix e cartões são formas registradas, não processamento de cobrança. Transação e identificador de venda oferecem proteção contra reenvio. Validar concorrência e limites.
+
+Financeiro apresenta contas a pagar/receber, vencimentos, extrato, caixa físico, entradas e saídas, comparativos de seis meses e resultado estimado. Saldo acumulado parte de zero. Compras afetam fluxo no pagamento; resultado usa custos e taxas estimados na venda e despesas manuais liquidadas. Cartões entram na data do registro, sem calendário de recebíveis ou conciliação. Vendas web não integram receita. Não tratar como DRE contábil completa nem inventar custos históricos.
+
+Definir saldo inicial, parcelamento, recebimentos parciais, conciliação e eventual exportação fiscal/contábil com responsável competente. Distinguir pagamento efetivo de previsão. Proibir lançamento duplicado de compra, venda web e PDV. Testar cancelamentos em mês diferente, reembolso pendente, custo ausente, caixa fora do período e arredondamento.
+
+### 4.7 Contas, autorização e segurança
+[security.mjs](../lib/server/security.mjs), [http.mjs](../lib/server/http.mjs), [API de conta](../app/api/account/%5Baction%5D/route.js), [layout admin](../app/admin/layout.tsx), [overview](../app/api/admin/overview/route.js).
+
+Pontos positivos: scrypt com salt aleatório, tokens aleatórios armazenados por hash, cookies HttpOnly/Secure em HTTPS, origem exata em mutações, consultas parametrizadas para valores, limites de corpo, rate limit, sessões com expiração e APIs de gestão protegidas. Galeria converte imagens para WebP e restringe tamanho e formato.
+
+Perfis customer, staff e admin existem, mas a gestão principal exige admin; a API overview permite staff com dados limitados. Definir matriz de permissões de menor privilégio por função, sem contas administrativas compartilhadas. Não confiar somente em bloqueio visual: impor autorização em servidor para cada ação e objeto. Recuperação segura de senha, MFA administrativo, gestão de sessões e auditoria consultável não estão completas. O limite global de login pode causar bloqueio coletivo temporário; revisar com testes de abuso e consumo de memória. Rever dependências, cabeçalhos, logs, política de dados, retenção e exclusão. Nenhum CVE específico foi confirmado nesta auditoria; não alegar ausência de vulnerabilidades.
+
+### 4.8 Qualidade, arquitetura e operação
+[package.json](../package.json), [CI](../.github/workflows/ci.yml), [build ARM64](../.github/workflows/oracle-image.yml), [scripts](../scripts/), [DR](recuperacao-de-desastres.md).
+
+CI executa npm test e npm run build. Existem três integrações (test:integration, test:shop, test:management), documentadas como aprovadas localmente, mas não executadas no workflow atual. Esta é a primeira lacuna técnica a resolver. As suítes modificam dados de teste e exigem banco artdecor3d_dev em localhost:55432 com cadastro habilitado; nunca executá-las na Oracle. Revisar scripts e garantir isolamento, fixtures, limpeza e execução determinística. Preservar teste unitário, build e geração ARM64; analisar dependências e adicionar testes de navegador.
+
+CD atual aceita somente imagens cuja estrutura db e migrador coincidem com a baseline aprovada, e faz backup antes de atualizar. Mudança de schema exige procedimento de migração manual e revisão da baseline/CD; não desabilitar guardas para promover. Uma réplica stop-first permite breve indisponibilidade; não prometer zero downtime. Backups diários, retenção aproximada de 30 dias e chave AGE externa. Ausência da chave no caminho local previsto foi confirmada pelo operador; não é prova de ausência em todos os discos. Validar primeiros agendamentos, restauração independente e demais limites do DR. Outros serviços ficam fora de escopo.
+
+## 5. Matriz de prioridades
+
+Classificação qualitativa, não CVSS nem estimativa de esforço. P1 = base de segurança/qualidade; P2 = bloquear vendas reais até resolver ou aceitar risco formalmente; P3 = operação interna; P4 = expansão. ID estável para referência em futuras issues/PRs. Estado inicial de todos os itens: planejado, salvo evidência histórica indicada.
+
+| ID | Prioridade | Trabalho | Critério mínimo de aceite | Versão proposta |
+|---|---|---|---|---|
+| Q01 | P1 | CI com três integrações | PostgreSQL descartável local do runner; três suítes, unitários e build verdes; sem secrets Oracle | 0.8.6 |
+| Q02 | P1 | Regressões comerciais | Cenários de concorrência, duplicidade, cancelamento, saldo, centavos e autorização | 0.8.6 |
+| Q03 | P1 | Dependências e segurança técnica | Revisão de versões fixadas, scan e triagem; nenhuma pendência crítica sem decisão | 0.8.6 |
+| Q04 | P1 | Backups agendados | Logs do primeiro ciclo local/R2 e evidência de integridade | 0.8.6 |
+| Q05 | P1 | Recuperação e falhas CD | Ensaio isolado de resgate R2/AGE e schema; revisar tratamento pending/failed e cleanup | 0.8.6–1.0.0 |
+| C01 | P2 | Pedido web ↔ financeiro | Vínculo único, regra de recebimento e reembolso; sem receita duplicada | 0.8.7 |
+| C02 | P2 | Pedido ↔ PDV | Não registrar novamente venda da loja; trilha auditável e testes de reenvio | 0.8.7 |
+| C03 | P2 | Reserva/disponibilidade | Política pronta entrega/sob encomenda; concorrência sem venda indevida | 0.8.7 |
+| C04 | P2 | Fabricação e perdas | Referência de lote, prevenção de duplicidade e tratamento de interrupção | 0.8.7 |
+| C05 | P2 | Preço e publicação | Mostrar divergências, validar limites e publicação explícita | 0.8.7–0.8.9 |
+| S01 | P3 (bloqueia abertura) | Perfis de funcionários | Matriz aprovada, enforcement no servidor e testes negativos | 0.8.8 |
+| S02 | P3 (bloqueia abertura) | Recuperação de acesso e MFA | Fluxo seguro, revogação, testes e recuperação administrativa | 0.8.8 |
+| S03 | P3 | Sessões, auditoria e abuso | Revogação, limites de autenticação revisados e logs sem segredos | 0.8.8 |
+| H01 | P2 | Dados reais homologados | Inventário físico, custos, fichas, preços e fotos aprovados pelo responsável | 0.8.9 |
+| H02 | P2 | Homologação operacional | Compra → produção → estoque → pedido/PDV → financeiro com dados fictícios | 0.8.9 |
+| H03 | P3 | Usabilidade e Studio | Mobile, teclado, acessibilidade, relatórios e projetos antigos | 0.8.9 |
+| F01 | P3 | Financeiro ampliado | Saldo inicial, parcelas, recebíveis e conciliação conforme regras aprovadas | 0.9.0 |
+| F02 | P3 | Relatórios empresariais | Indicadores reconciliados, filtros, paginação e exportação autorizada | 0.9.0 |
+| F03 | P3 | Fiscal/contábil | Definir requisitos com profissional competente; comprovantes rotulados corretamente | 0.9.0–0.9.5 |
+| L01 | P4 | Pagamento e entrega | Integração ou procedimento manual aprovado; validação de recebimento, frete e prazo | 0.9.5 |
+| L02 | P4 (bloqueia abertura) | Privacidade e políticas comerciais | Conteúdo aprovado, controles de dados e atendimento | 0.9.5 |
+| L03 | P4 | Notificações e evolução Studio | Consentimento/entrega confiável; protótipo 3D somente se aprovado | 0.9.5+ |
+| R01 | P1 (gate final) | Lançamento comercial | Todos os gates obrigatórios, aceite do responsável, DR ensaiado e plano de reversão | 1.0.0 |
+
+Dependências: Q01 antecede alterações comerciais; C01/C02/C03/C04 antecedem H02; S01/S02/S03 e L02 antecedem abertura pública; H01 exige dados reais autorizados; Q05 e R01 não são substituídos por testes nativos isolados já realizados. P3/P4 não significam dispensáveis quando marcados como bloqueadores de abertura. Alterar prioridade exige registrar motivo.
+
+## 6. Roadmap de versões (proposta sem calendário ou promessa)
+
+| Versão | Objetivo | Escopo principal | Gate de saída |
+|---|---|---|---|
+| 0.8.5 atual | Baseline | Aplicação e infraestrutura conhecidas | Evidências históricas registradas, não homologação final |
+| 0.8.6 | Qualidade e estabilidade | Q01–Q04; começar Q05 | Integrações automatizadas em CI, unitários/build, triagem de segurança e backup agendado confirmado |
+| 0.8.7 | Integração comercial | C01–C05 | Pedido, estoque, produção, PDV e financeiro reconciliados em laboratório; migração revisada se necessária |
+| 0.8.8 | Segurança e usuários | S01–S03 | Permissões verificadas por API, recuperação/MFA e sessões homologadas |
+| 0.8.9 | Homologação operacional | H01–H03, C05 | Fluxos com dados fictícios aprovados; dados reais autorizados e validados separadamente; mobile e acessibilidade |
+| 0.9.0 | Gestão empresarial | F01–F03 | Relatórios reconciliados, regras de caixa/recebíveis e escopo fiscal aprovados |
+| 0.9.5 | Preparação comercial | L01–L03, F03, Q05 | Checkout e operação comercial seguros, políticas, atendimento, privacidade e ensaio DR |
+| 1.0.0 | Lançamento comercial | R01 | Checklist final e autorização explícita de abertura |
+
+Numeração proposta pelo planejamento; não altera package.json, tags ou manifesto. Não prometer datas sem estimar capacidade, dependências, custos e decisões do responsável. Entregas menores podem ser reordenadas por risco. Versões 0.9.1–0.9.4, 0.9.6–0.9.9 podem ser usadas para correções sem inventar funcionalidades. Realidade aumentada/3D avançado, automação industrial e outras expansões não são obrigatórias para 1.0.0 salvo decisão explícita.
+
+## 7. Plano de execução da v0.8.6 — próxima etapa recomendada
+
+1. Revisar compose.dev.yml, scripts/dev-db.mjs, migrate.mjs, role.mjs e as três suítes; documentar pré-condições de banco e porta.
+2. Criar branch de trabalho separada após autorização. Configurar PostgreSQL 17 descartável no runner do GitHub Actions, localhost:55432, artdecor3d_dev, credenciais exclusivamente de teste, ambiente sem conexão Oracle. Ativar cadastro somente no processo de teste.
+3. Aplicar migrações e permissões no banco descartável, iniciar aplicação local, aguardar readiness HTTP, executar as três suítes na ordem validada e limpar processos/containers mesmo em erro.
+4. Preservar npm test e npm run build. Coletar logs sem credenciais; falha de qualquer suíte deve reprovar a execução, não mascarar com continue-on-error. Evitar concorrência entre testes que compartilham fixtures.
+5. Testar novamente com fixtures limpas e validar regressões. Se houver falha, corrigir em PR próprio, não alterar expectativa para encobrir defeito.
+6. Revisar CI e proteção de promoção: resultado global do workflow deve incluir a integração. O CD consulta sucesso de ci.yml e oracle-image.yml no commit exato; não remover esse gate. Mudança somente de docs/workflow pode não disparar o build ARM64 por filtro de caminhos; não promover imagem sem evidência correspondente. Não inventar digest.
+7. Conferir backup agendado e pendências de DR por procedimento independente, somente leitura quando possível. Não executar testes de integração no servidor compartilhado.
+
+Critério de aceite: workflow realmente executado com resultado verde das três integrações, testes unitários e build, sem alteração no app de produção, banco ou outros serviços. A primeira entrega pode ser somente CI; promoção de nova versão não é necessária para validar essa melhoria.
+
+## 8. Cenários obrigatórios de homologação
+
+| Cenário | Resultado esperado |
+|---|---|
+| Login, logout, sessão expirada, origem inválida | Autorização correta; nenhuma mutação indevida |
+| Contas A/B, staff/admin | Isolamento de projetos, carrinhos, pedidos e funções administrativas |
+| Criar/editar/duplicar produto, galeria, preço | Revisão controlada; vitrine só muda na publicação autorizada |
+| Medidas, aberturas, perdas, projeto antigo | Cálculo consistente, mensagens úteis e preservação da referência de modelo |
+| Compra e cancelamento | Estoque e financeiro mudam juntos ou nenhum muda |
+| Inventário concorrente e saldo insuficiente | Conflito controlado e nenhuma movimentação parcial |
+| Ficha e OP com perda total/parcial | Consumo correto, peças boas e custo coerentes, sem duplicidade |
+| Pedido web com preço alterado e reenvio | Revalidação de preço e idempotência; sem pedido duplicado |
+| Pedido concorrente com venda PDV | Política de disponibilidade respeitada; sem saldo negativo |
+| Recebimento web, cancelamento e reembolso | Lançamento único e estado financeiro coerente |
+| PDV dinheiro/Pix/cartão, desconto e troco | Centavos corretos, baixa única e comprovante não fiscal |
+| Fechamento de caixa e reembolso | Dinheiro físico reconciliado; reembolso não presumido |
+| Relatório e exportação | Totais conferidos, autorização e dados pessoais protegidos |
+| Upload, mobile, teclado e erro de rede | Sem perda inesperada de edição; experiência acessível e recursos limitados |
+| Backup, recuperação e rollback | Verificações do plano DR, proteção de outras aplicações e aceite registrado |
+
+Executar primeiro em ambiente local/CI descartável com dados fictícios. Testes de escrita em homologação isolada exigem aprovação separada e plano de limpeza. Nunca usar clientes, pedidos ou dados financeiros reais como fixtures. Casos novos de negócio precisam de expectativa definida pelo responsável antes de implementação.
+
+## 9. Governança de mudanças e preservação da Oracle
+
+- Uma mudança pequena por branch/PR, descrição de escopo, evidências, riscos, compatibilidade, testes e reversão. Não misturar documentação e alteração funcional sem necessidade.
+- Preservar identidade visual e dados existentes; mudanças de interface, schema, regras de negócio ou infraestrutura exigem revisão e autorização correspondente.
+- Branch de desenvolvimento para código/testes; deploy/oracle-approved somente manifesto revision/digest aprovado por PR. Não contornar proteção nem habilitar automerge de produção.
+- Migrações futuras: scripts novos versionados, ensaio em banco descartável e cópia restaurada autorizada; compatibilidade anterior/posterior e rollback de aplicação; evitar restauração automática do banco. CD bloqueia mudança de schema atual; planejar atualização da baseline sem remover proteção.
+- Antes de promover: testes, imagem ARM64 por digest, origem e revisão, backup local/R2 verificado, saúde anterior, compatibilidade, janela e aprovação humana. Depois: logs, imagem, probes, estado CD e réplicas. Réplicas não certificam funcionalidade de outros serviços.
+- Não executar comandos globais de prune, reboot, upgrade, restart Docker, mudanças compartilhadas no Traefik, DNS ou rede. Não acessar PostgreSQL de outros projetos. Não publicar credenciais, dados pessoais, dumps ou chaves. DR é documento complementar obrigatório.
+- Preparar correções de segurança com prioridade, mas sem promover silenciosamente. Plano, implementação, homologação e autorização de produção são eventos distintos.
+
+## 10. Critérios de lançamento v1.0.0
+
+Checklist inicial, ainda não concluído:
+- [ ] CI completo, integrações e build ARM64 aprovados para revisão candidata.
+- [ ] Regras comerciais e financeiras aceitas, sem duplicidade e com reconciliação.
+- [ ] Inventário, fichas, custos, preços, fotos e disponibilidade conferidos pelo responsável.
+- [ ] Perfis de acesso, recuperação de senha, MFA, sessões e autorização verificados.
+- [ ] Política de privacidade, atendimento, condições comerciais, entrega e requisitos fiscais definidos.
+- [ ] Homologação mobile/desktop, acessibilidade, desempenho e falhas de rede.
+- [ ] Dependências avaliadas e riscos críticos/altos resolvidos ou formalmente tratados sem comprometer segurança.
+- [ ] Backup diário e remoto verificados, recuperação independente ensaiada, RPO/RTO medidos e aceitos.
+- [ ] Migração e reversão aprovadas quando aplicável; infraestrutura e serviços compartilhados preservados.
+- [ ] Monitoramento operacional, responsáveis, resposta a incidente e suporte definidos.
+- [ ] Aprovação expressa do responsável para abertura pública e política de cadastro.
+- [ ] Registro de versão, evidências e plano de retorno; observar operação após lançamento.
+
+Não remover preview, BasicAuth, noindex ou desativação de cadastro com base somente no merge deste documento.
+
+## 11. Registro e manutenção
+
+Revisar este documento a cada versão, mudança de schema ou descoberta relevante. Manter IDs de prioridade, responsável, estado (planejado/em andamento/em revisão/validado/bloqueado), PR e evidência objetiva. Evitar percentuais arbitrários; progresso é gate concluído com registro. Propostas de funcionalidade não são compromissos de entrega.
+
+**Decisão imediata proposta:** aprovar este documento e iniciar Q01 (automação das integrações) em PR independente, sem mudança de aplicação ou produção. Nenhuma issue, release, migração ou alteração de configuração é criada por este manual.
