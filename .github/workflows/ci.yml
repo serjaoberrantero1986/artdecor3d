@@ -5,12 +5,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          package-manager-cache: false
+      - run: npm ci
+      - name: Auditoria npm (HIGH/CRITICAL)
+        run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
 
@@ -26,12 +32,13 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
       INTEGRATION_SUITE: ${{ matrix.suite }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          package-manager-cache: false
       - run: npm ci
       - name: PostgreSQL descartável, migrações e teste HTTP
         shell: bash
@@ -120,3 +127,21 @@ jobs:
             node -e 'let s=""; process.stdin.on("data",d=>s+=d); process.stdin.on("end",()=>{const x=JSON.parse(s);if(x.user!==null||x.registration!==true)process.exit(1)})'
           timeout 5m npm run "test:$INTEGRATION_SUITE"
           echo "SUÍTE $INTEGRATION_SUITE APROVADA"
+
+  image-security:
+    name: Imagem ARM64 sem publicação
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compilar e testar imagem local
+        run: |
+          set -Eeuo pipefail
+          docker build --platform linux/arm64 -t artdecor-ci:local .
+          docker image inspect artdecor-ci:local --format '{{.Architecture}}' | grep -qx arm64
+      - name: Validar contêiner final ARM64
+        run: bash scripts/ci-smoke-image.sh artdecor-ci:local
+      - name: Auditar imagem local com Trivy
+        run: bash scripts/ci-scan-image.sh artdecor-ci:local
