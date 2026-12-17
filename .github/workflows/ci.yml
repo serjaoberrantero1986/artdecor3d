@@ -141,5 +141,7 @@ jobs:
           set -Eeuo pipefail
           docker build --platform linux/arm64 -t artdecor-ci:local .
           docker image inspect artdecor-ci:local --format '{{.Architecture}}' | grep -qx arm64
+      - name: Validar contêiner final ARM64
+        run: bash scripts/ci-smoke-image.sh artdecor-ci:local
       - name: Auditar imagem local com Trivy
         run: bash scripts/ci-scan-image.sh artdecor-ci:local
