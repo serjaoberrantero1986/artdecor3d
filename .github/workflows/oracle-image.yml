@@ -14,26 +14,32 @@ on:
       - 'tsconfig.json'
       - 'tests/**'
       - 'db/**'
+      - 'scripts/ci-scan-image.sh'
   workflow_dispatch:
 permissions:
   contents: read
   packages: write
 jobs:
   build:
+    if: github.ref == 'refs/heads/deploy/oracle-v0.8.6'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Compilar e testar no ARM64
         run: |
+          set -Eeuo pipefail
           docker build --platform linux/arm64 --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA" .
           docker image inspect "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA" --format '{{.Architecture}}' | grep -x arm64
+      - name: Auditar imagem ARM64 antes da publicação
+        run: bash scripts/ci-scan-image.sh "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
       - name: Publicar imagem versionada
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -Eeuo pipefail
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
-          docker logout ghcr.io
