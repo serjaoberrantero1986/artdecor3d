@@ -52,7 +52,15 @@ try{
   await setPrice(500);
   await request('shop/checkout',buyer,checkout,409);
   await setPrice(425);
-  const order=await request('shop/checkout',buyer,checkout,201);
+  // Duas finalizações simultâneas da mesma revisão devem gerar um só pedido.
+  const checkoutRace=await Promise.all([1,2].map(async()=>{
+    const r=await fetch(origin+'/api/shop/checkout',{method:'POST',headers:{Origin:origin,Cookie:buyer,'Content-Type':'application/json'},body:JSON.stringify(checkout)});
+    return {status:r.status,data:await r.json()};
+  }));
+  assert.deepEqual(checkoutRace.map(r=>r.status).sort(),[200,201]);
+  assert.equal(checkoutRace[0].data.id,checkoutRace[1].data.id);
+  const order=checkoutRace.find(r=>r.status===201).data;
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_orders WHERE owner_id=$1',[ids[0]])).rows[0].n),1);
   assert.equal((await request('shop/checkout',buyer,checkout)).id,order.id);
   assert.equal((await request('shop/cart',buyer)).items.length,0);
   await setPrice(600);
@@ -77,6 +85,8 @@ try{
   await move('confirmed','preparing');
   await move('preparing','ready');
   await move('ready','completed',409);
+  assert.equal((await request('shop/orders',buyer)).orders[0].status,'ready');
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_stock_events WHERE operation=$1',[order.id])).rows[0].n),0);
   const inventory='admin/management/estoque';
   const count={action:'inventário',item:product,revision:'0',quantity:'2',id:randomUUID(),reason:'Teste'};
   await request(inventory,admin,{...count,quantity:'1,2'},400);
@@ -103,6 +113,8 @@ try{
   assert.equal(receipt.received-receipt.total,235);
   assert.equal(receipt.customer.id,ids[0]);
   assert.equal((await request(pos,admin,sale)).id,sale.id);
+  await request(pos,admin,{...sale,received:1001},409);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_pos_sales WHERE id=$1',[sale.id])).rows[0].n),1);
   await request(pos,admin,{...sale,id:randomUUID()},409);
   assert.equal(await balance(),0);
   const finance='admin/management/financeiro';
@@ -126,6 +138,22 @@ try{
     await request(pos,admin,{...cancel,id:row.id});
   }
   assert.equal(await balance(),2);
+  // Concorrência real por duas peças: somente uma venda pode consumir o saldo.
+  const candidates=[{...sale,id:randomUUID()},{...sale,id:randomUUID()}];
+  const race=await Promise.all(candidates.map(async data=>{
+    const r=await fetch(origin+'/api/'+pos,{method:'POST',headers:{Origin:origin,Cookie:admin,'Content-Type':'application/json'},body:JSON.stringify(data)});
+    return {status:r.status,data:await r.json(),id:data.id};
+  }));
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  const won=race.find(r=>r.status===200),lost=race.find(r=>r.status===409);
+  assert.equal(await balance(),0);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_pos_sales WHERE id=$1',[lost.id])).rows[0].n),0);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_finance WHERE sale=$1',[lost.id])).rows[0].n),0);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_stock_events WHERE operation=$1',[lost.id])).rows[0].n),0);
+  assert.equal(Number((await db.query("SELECT count(*) n FROM ad_finance WHERE sale=$1 AND source='sale'",[won.id])).rows[0].n),1);
+  await request(pos,admin,{...cancel,id:won.id});
+  assert.equal(await balance(),2);
+  console.log('Q02 LOJA/PDV OK — checkout concorrente, entrega rejeitada sem efeitos, ID conflitante e disputa pelo estoque.');
   console.log('PDV OK — troco, desconto, permissões, pagamentos, reenvio, saldo e cancelamento.');
   console.log('Loja OK — isolamento, preço, endereço, revisões, pedido único, histórico e gestão.');
 }finally{
