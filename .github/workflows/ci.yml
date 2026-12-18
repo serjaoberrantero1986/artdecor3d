@@ -145,3 +145,47 @@ jobs:
         run: bash scripts/ci-smoke-image.sh artdecor-ci:local
       - name: Auditar imagem local com Trivy
         run: bash scripts/ci-scan-image.sh artdecor-ci:local
+
+  recovery-lab:
+    name: Q05.1 Recuperação sintética isolada
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Laboratório sem rede e sem credenciais
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          docker_local() { docker --host unix:///var/run/docker.sock "$@"; }
+          context=$(mktemp -d)
+          image="artdecor-q05:ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          name="artdecor-q05-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if docker_local container inspect "$name" >/dev/null 2>&1; then
+              docker_local rm -f -v "$name" >/dev/null || rc=1
+            fi
+            if docker_local image inspect "$image" >/dev/null 2>&1; then
+              docker_local image rm "$image" >/dev/null || rc=1
+            fi
+            rm -rf -- "$context"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          mkdir -p "$context/qa" "$context/deploy" "$context/docs"
+          cp -r qa/q05 "$context/qa/"
+          cp deploy/oracle-{backup,r2-backup,cd,rollback-isolated}.sh "$context/deploy/"
+          cp -r db "$context/"
+          cp docs/recuperacao-de-desastres.md "$context/docs/"
+          docker_local build --pull -f "$context/qa/q05/Dockerfile" -t "$image" "$context"
+          docker_local run --rm --pull=never --name "$name" --network none \
+            --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add DAC_OVERRIDE \
+            --security-opt no-new-privileges --memory 1g --cpus 2 --pids-limit 128 \
+            -e Q05_LAB=synthetic-only "$image"
+          ! docker_local container inspect "$name" >/dev/null 2>&1
