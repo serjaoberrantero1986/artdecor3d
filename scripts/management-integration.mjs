@@ -19,6 +19,8 @@ async function request(path,data,status=200,method){
 const call=(kind,...args)=>request('admin/management/'+kind,...args);
 const entry={name,email,phone:'11999999999',city:'Teste',active:true,notes:'',category:'Teste',unit:'kg'};
 const id=randomUUID();
+const drawerId=randomUUID();
+const emptyMaterialName=name+'-sem-saldo';
 try{
   await call('painel',null,401);
   await request('account/register',{email,name,password:randomUUID()},201);
@@ -137,6 +139,17 @@ try{
   assert.equal(Number((await stock(material.id)).balance),1.5);
   await call('estoque',{...batch,inputs:[{item:material.id,quantity:'2'}]},409);
   await call('estoque',{...batch,version:1},409);
+  // A primeira linha é válida; a segunda falha depois de iniciada a transação.
+  const emptyMaterial=await call('insumos',{...entry,name:emptyMaterialName});
+  const rejected={...batch,id:randomUUID(),inputs:[{item:material.id,quantity:'0,1'},{item:emptyMaterial.id,quantity:'1'}]};
+  const beforeRejected=await stock(material.id),beforeProduct=await stock(product.id);
+  await call('estoque',rejected,409);
+  assert.equal((await stock(material.id)).balance,beforeRejected.balance);
+  assert.equal((await stock(material.id)).revision,beforeRejected.revision);
+  assert.equal((await stock(product.id)).balance,beforeProduct.balance);
+  assert.equal((await stock(product.id)).revision,beforeProduct.revision);
+  assert.equal(Number((await pool.query('SELECT count(*) n FROM ad_stock_events WHERE operation=$1',[rejected.id])).rows[0].n),0);
+  assert.equal(Number((await pool.query('SELECT count(*) n FROM ad_batch_costs WHERE operation=$1',[rejected.id])).rows[0].n),0);
   await call('estoque',{...batch,inputs:[{...batch.inputs[0],cost:0}]},409);
   await call('estoque',batch);
   const event=(await call('estoque?item='+product.id)).events[0];
@@ -147,6 +160,11 @@ try{
   assert.equal(Number((await stock(product.id)).balance),5);
   assert.equal(Number((await stock(material.id)).balance),0.3);
   await call('compras',{id,cancel:true},409);
+  assert.equal((await call('relatorios')).purchases.find(p=>p.id===id).cancelled,false);
+  assert.equal(Number((await stock(material.id)).balance),0.3);
+  const purchaseAfterRejection=(await pool.query("SELECT amount,paid_at,voided_at FROM ad_finance WHERE purchase=$1 AND source='purchase'",[id])).rows[0];
+  assert.equal(Number(purchaseAfterRejection.amount),-488);
+  assert.equal(purchaseAfterRejection.paid_at,null);assert.equal(purchaseAfterRejection.voided_at,null);
   await call('estoque',{id:randomUUID(),action:'inventário',item:material.id,quantity:'1,5',reason:name,revision:(await stock(material.id)).revision});
   await call('compras',{id,cancel:true});
   assert.equal(Number((await stock(material.id)).balance),0);
@@ -174,16 +192,50 @@ try{
   assert.equal(paid.amount,-1850);
   assert.equal(paid.method,'pix');
   assert.equal(paid.due,'2026-03-01');
+  if(process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'){
+    // Caixa global: executar exclusivamente no banco descartável do CI.
+    assert.equal((await call('financeiro')).drawer,null);
+    const open={id:drawerId,action:'open',amount:'10,00'};
+    await call('financeiro',open);
+    await call('financeiro',{...open,id:randomUUID()},409);
+    assert.equal((await call('financeiro')).drawer.expected,1000);
+    const manual=async(amount,direction,method)=>{
+      const row={...bill,id:randomUUID(),amount,direction};
+      await call('financeiro',row);
+      if(method)await call('financeiro',{action:'settle',id:row.id,method});
+      return row.id;
+    };
+    await manual('2,50','in','dinheiro');
+    await manual('1,00','out','dinheiro');
+    await manual('6,00','in','pix');
+    const pendingId=await manual('4,00','in',null);
+    assert.equal((await call('financeiro')).drawer.expected,1150);
+    await call('financeiro',{action:'void',id:pendingId});
+    await call('financeiro',{action:'settle',id:pendingId,method:'dinheiro'},409);
+    const close={id:drawerId,action:'close',amount:'11,00',expected:1150};
+    await call('financeiro',{...close,expected:1000,note:'Saldo antigo'},409);
+    await call('financeiro',close,400);
+    assert.equal((await call('financeiro')).drawer.expected,1150);
+    await call('financeiro',{...close,note:'Divergência de teste'});
+    assert.equal((await call('financeiro')).drawer,null);
+    const closed=(await call('financeiro')).closed.find(x=>x.id===drawerId);
+    assert.equal(closed.opening,1000);assert.equal(closed.expected,1150);assert.equal(closed.counted,1100);
+    assert.equal(closed.note,'Divergência de teste');
+    await call('financeiro',{...close,note:'Repetição'},409);
+    console.log('Q02 CAIXA OK — abertura única, dinheiro vs Pix, pendência, estorno, divergência e fechamento único.');
+  }
+  console.log('Q02 ESTOQUE/COMPRAS OK — rollback de múltiplos insumos e cancelamento rejeitado sem efeitos financeiros.');
   console.log('Financeiro OK — permissões, compra, devolução, vencimento e baixa única.');
   console.log('Estoque OK — inventário concorrente, lote, estorno, custo e mínimo.');
   console.log('Gestão OK — permissões, clientes, revisões, compras, arredondamento, duplicidade, inativação e cancelamento.');
 }finally{
   try{
+    await pool.query('DELETE FROM ad_drawers WHERE id=$1',[drawerId]);
     await pool.query("DELETE FROM ad_finance WHERE source='manual' AND created_by IN (SELECT id FROM ad_users WHERE email=$1)",[email]);
     await pool.query('DELETE FROM ad_stock_events WHERE actor IN (SELECT id FROM ad_users WHERE email=$1)',[email]);
     await pool.query('DELETE FROM ad_products WHERE name=$1 AND code=$2',[name,'T'+id.slice(0,8).toUpperCase()]);
     await pool.query('DELETE FROM ad_purchases WHERE reference=$1',[name]);
-    await pool.query('DELETE FROM ad_directory WHERE name=$1',[name]);
+    await pool.query('DELETE FROM ad_directory WHERE name=ANY($1::text[])',[[name,emptyMaterialName]]);
     await pool.query('DELETE FROM ad_users WHERE email=$1',[email]);
   }finally{await pool.end();}
 }
