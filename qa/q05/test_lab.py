@@ -96,7 +96,7 @@ class ScriptTests(unittest.TestCase):
                 if case=='pending':self.assertEqual((S/'pending').read_text(),OLD+'\n'+NEW+'\n')
                 if case=='failed':self.assertEqual((S/'failed').read_text().strip(),NEW)
     def test_cd_same_and_success(self):
-        self.assertIn('nenhum servico atualizado',self.run_script('oracle-cd.sh','check','same'))
+        self.assertIn('nenhum serviço atualizado',self.run_script('oracle-cd.sh','check','same'))
         self.assert_cd_untouched()
         reset()
         self.assertIn('CD IMPLANTACAO OK',self.run_script('oracle-cd.sh','check'))
@@ -263,8 +263,12 @@ class ScriptTests(unittest.TestCase):
             self.assertNotEqual(bad.returncode,0)
             print('Q05 RESGATE SINTÉTICO OK — AGE real, tar/manifesto estrito, 12 SQLs, ACL, restauração e transação rejeitada.',flush=True)
         finally:
-            sp.run(['gosu','postgres','pg_ctl','-D',str(pgdata),'-m','immediate','-w','stop'],stdout=sp.PIPE,stderr=sp.PIPE,timeout=30)
-            for path in (F/'synthetic.agekey',F/'wrong.agekey'):path.unlink(missing_ok=True)
+            try:
+                if (pgdata/'postmaster.pid').exists():
+                    execute(['gosu','postgres','pg_ctl','-D',str(pgdata),'-m','immediate','-w','stop'])
+                self.assertFalse((pgdata/'postmaster.pid').exists())
+            finally:
+                for path in (F/'synthetic.agekey',F/'wrong.agekey'):path.unlink(missing_ok=True)
 if __name__=='__main__':
     guard_lab()
     os.umask(0o077)
