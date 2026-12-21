@@ -1,5 +1,9 @@
 # ArtDecor 3D — Continuidade do projeto
 
+## Checkpoint — revisão consolidada de prontidão Q05.2.2 (21/12/2026)
+
+Responsável aprovou commit 6e0e74871dede75416e2bd775731d620f9164744 e CI #76 (7/7), autorizando exclusivamente revisão de prontidão, matriz, arquitetura/custos, documentação, commit/push nesta branch e CI de leitura. Ver relatório `docs/recuperacao-q05-2-prontidao.md` com evidências, matriz de 31 grupos (4 evidências diretas delimitadas, 25 parciais, 2 sem ensaio específico; 0/31 aceite integral), custos e portões. CI #76 reconfirmado nos logs, 57/57 Python, 50/50 unitários, três integrações, ARM64, Trivy conforme política, 10 grupos Q05.1, 12 migrações e AGE/restore sintético aprovados. O laboratório permanece NÃO PRONTO para provisionamento: guard offline, stack não implantável, adaptadores/ACLs e testes operacionais incompletos. Próximo passo proposto Q05.2.2-C, preparação operacional sem contratação, requer nova autorização. Orçamento de referência 48h R$ 67,55 incluindo 200 GB de discos e reserva ilustrativa; teto futuro R$ 100 apenas proposto. Este checkpoint é somente documental; consultar o CI associado ao HEAD e confirmar preservação após push. As seções abaixo são históricas. Nenhum merge, publicação, implantação, Oracle, dados/credenciais de produção ou provisionamento autorizado.
+
 ## Checkpoint Q05.2.2-B — complemento CI (21/12/2026)
 
 Autorização expressa: commit 33bc5b86978fc548da6b0181f7e8a9287944a4ab e CI #75 aprovados; complementar Q05.2.2-B exclusivamente com PostgreSQL, AGE e recuperação sintéticos em ambiente descartável, CI de leitura, documentação e commit/push apenas nesta branch. Sem contratação, merge, publicação, implantação, Oracle, backups ou credenciais de produção.
