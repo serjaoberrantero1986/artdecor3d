@@ -189,3 +189,52 @@ jobs:
             --security-opt no-new-privileges --memory 1g --cpus 2 --pids-limit 128 \
             -e Q05_LAB=synthetic-only "$image"
           ! docker_local container inspect "$name" >/dev/null 2>&1
+
+  recovery-q052-ci:
+    name: Q05.2.2-B PostgreSQL e AGE sintéticos
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ensaio descartável sem rede nem publicação
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/test/q05-2-laboratorio-v0.8.6 ]]
+          unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+          docker_local() { docker --host unix:///var/run/docker.sock "$@"; }
+          context=$(mktemp -d)
+          image="artdecor-q052:ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          name="artdecor-q052-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if docker_local container inspect "$name" >/dev/null 2>&1; then
+              docker_local rm -f -v "$name" >/dev/null || rc=1
+            fi
+            if docker_local image inspect "$image" >/dev/null 2>&1; then
+              docker_local image rm "$image" >/dev/null || rc=1
+            fi
+            rm -rf -- "$context"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          mkdir -p "$context/qa"
+          cp -r qa/q05-2 "$context/qa/"
+          cp -r db "$context/"
+          bash -n "$context/qa/q05-2/phase_b/ci/run.sh"
+          docker_local build --pull -f "$context/qa/q05-2/phase_b/ci/Dockerfile" -t "$image" "$context"
+          docker_local run --rm --pull=never --name "$name" --hostname q052-ci \
+            --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=512m,mode=1777 \
+            --user postgres --cap-drop ALL --security-opt no-new-privileges \
+            --memory 1g --cpus 2 --pids-limit 128 "$image"
+          ! docker_local container inspect "$name" >/dev/null 2>&1
+          echo 'Q052 CI: container removed; no publication'

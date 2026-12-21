@@ -1,5 +1,15 @@
 # ArtDecor 3D — Continuidade do projeto
 
+## Checkpoint Q05.2.2-B — complemento CI (21/12/2026)
+
+Autorização expressa: commit 33bc5b86978fc548da6b0181f7e8a9287944a4ab e CI #75 aprovados; complementar Q05.2.2-B exclusivamente com PostgreSQL, AGE e recuperação sintéticos em ambiente descartável, CI de leitura, documentação e commit/push apenas nesta branch. Sem contratação, merge, publicação, implantação, Oracle, backups ou credenciais de produção.
+
+Novo ensaio: `qa/q05-2/phase_b/ci/` e job `recovery-q052-ci` (somente push nesta branch, runner GitHub-hosted, contents: read). Dockerfile local com PostgreSQL 17.12 e AGE; execução sem rede, sem socket Docker, sem bind mounts, sem portas, sem root/capabilities e com limites; dependências públicas obtidas no build. O job preenche duas instâncias PostgreSQL sequenciais em diretórios distintos dentro de um mesmo contêiner, executa as 12 migrações SQL, verifica o seed sintético e ACL restrita de catálogo, gera dump e chaves efêmeras, cifra, elimina a origem descartável e restaura em outro cluster. Inclui rejeição de seed sem marcador, chave incorreta, ciphertext truncado, escrita sem ACL e restore conflitante. Não usa scripts operacionais de deploy.
+
+Evidência local antes do push: 36 + 21 testes Python aprovados novamente; sintaxe Bash validada. Docker, PostgreSQL e AGE não estavam disponíveis localmente. A execução integral do novo job deve ser confirmada nos logs do CI associado a este commit; não presumir aprovação. Os seis jobs anteriores e o workflow de publicação são preservados. Verificar a produção e o CI após push.
+
+Limites: o contêiner único não equivale a VMs A/B/C independentes, não testa R2/S3, firewall de VMs, Swarm, timers, ACL completa do migrador, login funcional, RTO/RPO de desastre ou guard operacional. Nenhuma autorização para provisionamento. Os 31 grupos de aceite continuam dependentes de ensaio integral; evidências CI são parciais. Próximo portão: revisar logs e resultados e aprovar separadamente qualquer avanço. O plano de stack e a limpeza operacional permanecem bloqueados.
+
 ## Checkpoint mais recente — Q05.2.2-B (implementação local parcial)
 
 O registro anterior (abaixo) é histórico. O responsável aprovou o commit 62a2cdc26e686db74258c04a775485e27ee57e1d e CI #74 (https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/50864200087), autorizando exclusivamente Q05.2.2-B e commit/push nesta mesma branch. A etapa foi iniciada: novos componentes sob qa/q05-2/phase_b/; documentação e log em README.md e local-tests.log nessa pasta. 36 testes anteriores + 21 novos = 57 aprovados localmente, Python 3.13.5. A consulta inicial comprovou branch de produção idêntica ao PR #9, branch de laboratório idêntica ao commit autorizado e CI #74 aprovado. Consultar o CI associado ao HEAD deste checkpoint e verificar novamente a produção após push. Arquivos originais da preparação inicial e workflows preservados.
