@@ -238,3 +238,65 @@ jobs:
             --memory 1g --cpus 2 --pids-limit 128 "$image"
           ! docker_local container inspect "$name" >/dev/null 2>&1
           echo 'Q052 CI: container removed; no publication'
+
+  recovery-q052-c-app:
+    name: Q05.2.2-C Aplicação restaurada
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - name: Restaurar aplicação e executar suítes funcionais
+        shell: bash
+        run: |
+          bash -n qa/q05-2/phase_c/common.sh
+          bash -n qa/q05-2/phase_c/restore-app.sh
+          node --check qa/q05-2/phase_c/fixture.mjs
+          bash qa/q05-2/phase_c/restore-app.sh
+
+  recovery-q052-c-storage:
+    name: Q05.2.2-C S3 compatível sintético
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Armazenamento privado descartável
+        shell: bash
+        run: |
+          bash -n qa/q05-2/phase_c/common.sh
+          bash -n qa/q05-2/phase_c/storage.sh
+          bash qa/q05-2/phase_c/storage.sh
+
+  recovery-q052-c-swarm:
+    name: Q05.2.2-C Rollback Swarm descartável
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rollback nativo de serviço fictício em runner dedicado
+        shell: bash
+        run: |
+          bash -n qa/q05-2/phase_c/common.sh
+          bash -n qa/q05-2/phase_c/swarm.sh
+          bash qa/q05-2/phase_c/swarm.sh
