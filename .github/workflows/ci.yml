@@ -300,3 +300,39 @@ jobs:
           bash -n qa/q05-2/phase_c/common.sh
           bash -n qa/q05-2/phase_c/swarm.sh
           bash qa/q05-2/phase_c/swarm.sh
+
+  recovery-q052-d:
+    name: Q05.2.2-D Recuperação integrada AGE e S3
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - name: Dependência AGE no runner descartável
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/test/q05-2-laboratorio-v0.8.6 ]]
+          if ! command -v age >/dev/null || ! command -v age-keygen >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends age
+          fi
+          age --version
+      - name: Validar política e recuperar aplicação via S3
+        shell: bash
+        run: |
+          bash -n qa/q05-2/phase_d/integrated.sh
+          python3 -B -m unittest discover -s qa/q05-2/phase_d -v
+          bash qa/q05-2/phase_d/integrated.sh

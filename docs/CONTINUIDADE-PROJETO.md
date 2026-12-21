@@ -1,5 +1,9 @@
 # ArtDecor 3D — Continuidade do projeto
 
+## Checkpoint — Q05.2.2-D (integração descartável)
+
+Responsável aprovou commit 2d640fb0fbb18915a82fc04c0d2f1f0d116e0ec4 e CI #78 (10/10), autorizando integração sintética PG/AGE/S3/app, configuração, retenção, inventário, limpeza, matriz, CI de leitura e commit/push somente nesta branch. CI #78 reconfirmado: S3, rollback Swarm e recuperação funcional aprovados nos logs. Novos arquivos em qa/q05-2/phase_d/ e matriz docs/recuperacao-q05-2-matriz-d.md. Novo job integrado, mantém dez jobs anteriores. Conferir execução e marcadores do CI associado ao HEAD, não presumir aprovação. Matriz separa evidência histórica e incremento a confirmar. Sem contratação, provisionamento, merge, publicação, implantação externa, Oracle, backups reais ou credenciais de produção. A configuração continua restrita ao runner descartável; não equivale à arquitetura de três VMs. Provisionamento bloqueado.
+
 ## Checkpoint — Q05.2.2-C (incremento CI)
 
 Autorização expressa do responsável: commit 2423e46adf74074ed4239a30bf9ad78855e77e43 e CI #77 (7/7) aprovados; preparação operacional, S3 sintético, fixtures PostgreSQL, aplicação restaurada, Swarm e rollback isolados, inventário e limpeza descartáveis, documentação, CI de leitura e commit/push somente nesta branch. Novos arquivos em qa/q05-2/phase_c/, documentação no README dessa pasta. Três jobs adicionais: aplicação restaurada, S3 compatível sintético e rollback Swarm descartável. Os sete jobs existentes permanecem; conferir o CI associado ao novo HEAD e não presumir aprovação. O ensaio de CI não representa a arquitetura A/B/C real; pendências e limites estão no README. Provisionamento continua bloqueado; sem contratação, merge, publicação, implantação, Oracle, backups reais ou credenciais de produção. A próxima autorização deverá considerar os resultados efetivos do CI.

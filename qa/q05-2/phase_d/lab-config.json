@@ -1,0 +1,19 @@
+{
+  "mode": "github-hosted-disposable-only",
+  "branch": "test/q05-2-laboratorio-v0.8.6",
+  "database": "artdecor3d_dev",
+  "db_endpoint": "127.0.0.1:55432",
+  "app_origin": "http://localhost:3000",
+  "storage": "private-docker-network",
+  "bucket": "artdecor-q052-synthetic",
+  "fixture_date": "2026-12-21",
+  "retention_days": 7,
+  "objects": [
+    "backups/2026-12-01.age",
+    "backups/2026-12-20.age",
+    "backups/2026-12-21.age",
+    "keep/sentinel"
+  ],
+  "cloud_provisioning": false,
+  "production_access": false
+}
