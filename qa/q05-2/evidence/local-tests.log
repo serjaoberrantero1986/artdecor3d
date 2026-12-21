@@ -1,0 +1,41 @@
+test_api (test_preflight.Guards.test_api) ... ok
+test_arch (test_preflight.Guards.test_arch) ... ok
+test_bool_type (test_preflight.Guards.test_bool_type) ... ok
+test_bucket (test_preflight.Guards.test_bucket) ... ok
+test_cleanup_blocked (test_preflight.Guards.test_cleanup_blocked) ... ok
+test_cli_good (test_preflight.Guards.test_cli_good) ... ok
+test_cli_reject_no_secret_echo (test_preflight.Guards.test_cli_reject_no_secret_echo) ... ok
+test_credential_origin (test_preflight.Guards.test_credential_origin) ... ok
+test_credential_ref (test_preflight.Guards.test_credential_ref) ... ok
+test_disk (test_preflight.Guards.test_disk) ... ok
+test_egress (test_preflight.Guards.test_egress) ... ok
+test_environment (test_preflight.Guards.test_environment) ... ok
+test_fifo (test_preflight.Guards.test_fifo) ... ok
+test_fixture_no_real_data (test_preflight.Guards.test_fixture_no_real_data) ... ok
+test_good_fixture (test_preflight.Guards.test_good_fixture) ... ok
+test_host (test_preflight.Guards.test_host) ... ok
+test_json_duplicate (test_preflight.Guards.test_json_duplicate) ... ok
+test_json_invalid (test_preflight.Guards.test_json_invalid) ... ok
+test_large_file (test_preflight.Guards.test_large_file) ... ok
+test_live_mode (test_preflight.Guards.test_live_mode) ... ok
+test_missing_field (test_preflight.Guards.test_missing_field) ... ok
+test_missing_marker (test_preflight.Guards.test_missing_marker) ... ok
+test_mounts (test_preflight.Guards.test_mounts) ... ok
+test_network (test_preflight.Guards.test_network) ... ok
+test_ports (test_preflight.Guards.test_ports) ... ok
+test_publication (test_preflight.Guards.test_publication) ... ok
+test_registry (test_preflight.Guards.test_registry) ... ok
+test_remote_docker (test_preflight.Guards.test_remote_docker) ... ok
+test_routes (test_preflight.Guards.test_routes) ... ok
+test_s3 (test_preflight.Guards.test_s3) ... ok
+test_same_cluster (test_preflight.Guards.test_same_cluster) ... ok
+test_service (test_preflight.Guards.test_service) ... ok
+test_symlink (test_preflight.Guards.test_symlink) ... ok
+test_unknown_field (test_preflight.Guards.test_unknown_field) ... ok
+test_volume (test_preflight.Guards.test_volume) ... ok
+test_wrong_origin (test_preflight.Guards.test_wrong_origin) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.056s
+
+OK

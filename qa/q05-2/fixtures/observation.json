@@ -1,0 +1,33 @@
+{
+  "mode": "simulation-only",
+  "marker": "q052-lab",
+  "node": "fixture-origin",
+  "role": "A",
+  "cluster": "fixture-swarm-a",
+  "other_cluster": "fixture-swarm-b",
+  "docker_host": "unix:///var/run/docker.sock",
+  "architecture": "arm64",
+  "stack": "artdecor-q052",
+  "service": "artdecor-q052_db",
+  "volume": "artdecor-q052_pgdata",
+  "networks": [
+    "artdecor-q052_internal",
+    "artdecor-q052_proxy"
+  ],
+  "public_ports": [],
+  "external_routes": [],
+  "external_mounts": [],
+  "credential_origin": "synthetic-only",
+  "credential_refs": [
+    "fixture-db",
+    "fixture-s3"
+  ],
+  "registry": "registry.q052.test:5000",
+  "api": "https://api.q052.test",
+  "s3": "https://storage.q052.test",
+  "bucket": "artdecor-q052-synthetic",
+  "origin": "https://artdecor-q052.test",
+  "egress_default_deny": true,
+  "disk_encrypted": true,
+  "production_access": false
+}

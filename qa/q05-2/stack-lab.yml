@@ -1,0 +1,34 @@
+# RASCUNHO NÃO IMPLANTÁVEL: campo image obrigatório omitido de propósito.
+# Não executar docker stack deploy. Sem credenciais, sem portas, sem volumes externos.
+version: '3.8'
+services:
+  app:
+    environment:
+      APP_ORIGIN: https://artdecor-q052.test
+      ALLOW_REGISTRATION: 'false'
+      DATABASE_URL_FILE: /run/secrets/database_url
+    networks: [internal, proxy]
+    deploy:
+      replicas: 1
+      labels:
+        environment: q052-lab
+        traefik.enable: 'false'
+  db:
+    networks: [internal]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    deploy:
+      replicas: 1
+      labels:
+        environment: q052-lab
+networks:
+  internal:
+    driver: overlay
+    internal: true
+  proxy:
+    driver: overlay
+    internal: true
+volumes:
+  pgdata:
+    labels:
+      environment: q052-lab

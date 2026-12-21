@@ -1,0 +1,27 @@
+{
+  "mode": "simulation-only",
+  "environment": "q052-lab",
+  "stack": "artdecor-q052",
+  "app": "artdecor-q052_app",
+  "database": "artdecor-q052_db",
+  "volume": "artdecor-q052_pgdata",
+  "networks": [
+    "artdecor-q052_internal",
+    "artdecor-q052_proxy"
+  ],
+  "bucket": "artdecor-q052-synthetic",
+  "origin": "https://artdecor-q052.test",
+  "s3": "https://storage.q052.test",
+  "registry": "registry.q052.test:5000",
+  "api": "https://api.q052.test",
+  "docker_host": "unix:///var/run/docker.sock",
+  "state_dir": "/var/lib/artdecor-q052",
+  "registration": false,
+  "publication": false,
+  "production_access": false,
+  "nodes": {
+    "A": "fixture-origin",
+    "B": "fixture-recovery",
+    "C": "fixture-storage"
+  }
+}

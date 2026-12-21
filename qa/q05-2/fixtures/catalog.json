@@ -1,0 +1,12 @@
+{
+  "synthetic_only": true,
+  "note": "Expectativas conceituais, não dump nem seed SQL executável",
+  "products": [
+    {"fixture_id": "Q052-P01", "name": "Produto fictício A", "price_cents": 1000},
+    {"fixture_id": "Q052-P02", "name": "Produto fictício B", "price_cents": 2000},
+    {"fixture_id": "Q052-P03", "name": "Produto fictício C", "price_cents": 3000},
+    {"fixture_id": "Q052-P04", "name": "Produto fictício D", "price_cents": 4000}
+  ],
+  "accounts": [{"fixture_id": "Q052-ADMIN", "email": "admin@example.test", "role": "admin"}],
+  "expected_migrations": 12
+}

@@ -1,0 +1,35 @@
+# ArtDecor 3D — Continuidade do projeto
+
+Checkpoint de 21/12/2026. Escopo deste registro: exclusivamente Q05.1, Q05.2.1 e preparação inicial Q05.2.2; não representa inventário integral de toda a infraestrutura nem autorização operacional.
+
+## Como retomar
+
+Branch de trabalho: test/q05-2-laboratorio-v0.8.6. Base imutável: 73a6dd9d0483ddee76a7a82ed3019da35e244352 (PR #11). Consultar o HEAD da branch e este documento antes de agir. O SHA do checkpoint é o do commit que contém este arquivo; consultar também os Actions associados ao SHA, sem presumir conclusão. Não confundir a branch de trabalho com deploy/oracle-v0.8.6 ou deploy/oracle-approved.
+
+| Etapa | Estado |
+|---|---|
+| Q05.1 | Concluída: PR #11, merge 73a6dd9d0483ddee76a7a82ed3019da35e244352; CI pré e pós-merge 6+6 jobs; 50 unitários, três integrações PostgreSQL, ARM64, 10 grupos de laboratório. |
+| Q05.2.1 | Proposta técnica concluída e aprovada pelo responsável em conversa; ver recuperacao-q05-2.md. |
+| Q05.2.2 inicial | Pacote local preparado e submetido a revisão; 36 testes sintéticos aprovados, 31 grupos de aceite planejados; registro Git autorizado separadamente. |
+| Q05.2.2-B | Não iniciada, requer autorização explícita. |
+| Provisionamento, ensaio integral, merge, publicação e implantação | Não autorizados. |
+
+Evidências Q05.1: https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/50260639573 e https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/50275258998. Trivy: gate de HIGH/CRITICAL corrigíveis aprovado; 9 HIGH e 1 CRITICAL residuais relatados, não afirmar ausência de vulnerabilidades. O runbook DR e docs/recuperacao-q05-1.md preservam o escopo e limitações da etapa.
+
+## Autorizações e limites
+
+Q05.2.1: revisão de código, documentação, matriz, critérios de isolamento, custos e proposta técnica. Q05.2.2 inicial: arquivos preliminares, guardas sintéticos e testes locais descartáveis; matriz de 31 grupos adotada. Registro de 21/12: criação exclusiva da branch de trabalho e commit/push da documentação, arquivos e evidências, revisão prévia e verificação do CI de leitura. Nenhuma dessas autorizações inclui merge, publicação de imagens, implantação, contratação, acesso à Oracle, backups reais, credenciais de produção ou chaves privadas AGE. A autorização do registro não autoriza Q05.2.2-B. Preservar dados e demais serviços.
+
+## Evidências e reprodução
+
+Pacote original de 18/12 preservado byte a byte em qa/q05-2/ (16 arquivos, incluindo SHA256SUMS). As referências a “pacote local, sem commit” no README e no aceite são registros históricos daquele momento. O registro Git posterior está documentado aqui. Conferência de 21/12: 15 entradas SHA256SUMS OK, 36/36 testes locais novamente aprovados (Python 3.13.5; 0,136 s), preflight retornou SIMULATION_OK_NOT_AUTHORIZED_FOR_LIVE_USE, sintaxe shell OK, 31 linhas de grupos na matriz. Testes com fixtures, sem uso de daemon, rede, AGE, PostgreSQL real, firewall ou host. Ver qa/q05-2/evidence/local-tests.log para log original. O CI existente valida Q05.1/aplicação; não executa automaticamente a nova suíte Python de Q05.2.2. Não modificar workflows nesta regularização. Antes de aceitar o registro verificar jobs do push e ausência de publicação.
+
+## Produção (referência Git, não inspeção do host)
+
+Em 21/12, antes do registro, deploy/oracle-approved idêntica a bb41a4754256dfc6b262667b68f2824c4f8aec58 (PR #9); revisão aprovada 90026506e28037ef95a6379b7b9dedfa6b4451a1; digest sha256:4f94dc52b535d271c5991af53fe1eaa0307019868ae5d61a23ca93b43f0ad6f7; blob do manifesto 00c5b88be9e6a2dea1334d03e24644f5ee2464d7. A branch deploy/oracle-v0.8.6 estava idêntica ao commit-base. Revalidar após o push e antes de cada avanço. Não acessar a Oracle para confirmar o estado efetivo.
+
+## Próxima etapa proposta (bloqueada)
+
+Q05.2.2-B: implementar guard operacional e coleta confiável de identidade/inventário, firewall e rotas, adaptadores isolados, fixtures PostgreSQL executáveis, stack de teste e limpeza por identidade; testes locais descartáveis e evidências. Ainda sem contratação, publicação, merge, implantação, credenciais ou acesso real. O preflight atual não autoriza operações reais; stack-lab.yml não é implantável, cleanup bloqueado, adaptadores são contratos. Todos os 31 grupos de aceite integral ainda pendentes (A01–A05 e F03 com evidência parcial). Não avançar sem autorização explícita. Custo de infraestrutura realizado até aqui: R$ 0. Teto futuro sugerido R$ 100, não autorização de gasto.
+
+Manter registro a cada etapa, com SHA, evidências verificáveis, pendências e limites. Solicitar aprovação específica para cada próximo passo, merge, publicação ou implantação. Não incluir segredos nem dados reais nos commits.
