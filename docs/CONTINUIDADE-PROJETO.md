@@ -1,5 +1,12 @@
 # ArtDecor 3D — Continuidade do projeto
 
+## Checkpoint mais recente — Q05.2.2-B (implementação local parcial)
+
+O registro anterior (abaixo) é histórico. O responsável aprovou o commit 62a2cdc26e686db74258c04a775485e27ee57e1d e CI #74 (https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/50864200087), autorizando exclusivamente Q05.2.2-B e commit/push nesta mesma branch. A etapa foi iniciada: novos componentes sob qa/q05-2/phase_b/; documentação e log em README.md e local-tests.log nessa pasta. 36 testes anteriores + 21 novos = 57 aprovados localmente, Python 3.13.5. A consulta inicial comprovou branch de produção idêntica ao PR #9, branch de laboratório idêntica ao commit autorizado e CI #74 aprovado. Consultar o CI associado ao HEAD deste checkpoint e verificar novamente a produção após push. Arquivos originais da preparação inicial e workflows preservados.
+
+Q05.2.2-B permanece **parcial**: guard offline somente leitura, adaptadores locais de arquivos e modelo CD, seed SQL revisado estaticamente, configuração não implantável. Ausência de PostgreSQL, AGE e Docker no ambiente impede execução real. Inventário operacional de VMs/Swarm, firewall, TLS/S3, cifragem, bootstrap PostgreSQL/ACL, validação SQL e login, rollback real e limpeza operacional continuam pendentes. Nenhum dos 31 grupos de aceite integral está concluído. Próximo passo: revisão dos resultados e autorização específica para complementar Q05.2.2-B e validar em ambiente descartável com ferramentas disponíveis. Sem contratação, merge, publicação, implantação ou acesso à produção. Não habilitar execução real com os arquivos atuais.
+
+
 Checkpoint de 21/12/2026. Escopo deste registro: exclusivamente Q05.1, Q05.2.1 e preparação inicial Q05.2.2; não representa inventário integral de toda a infraestrutura nem autorização operacional.
 
 ## Como retomar

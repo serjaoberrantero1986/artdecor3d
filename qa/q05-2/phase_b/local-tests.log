@@ -1,0 +1,27 @@
+test_cleanup (test_phase_b.AdapterTests.test_cleanup) ... ok
+test_corruption (test_phase_b.AdapterTests.test_corruption) ... ok
+test_idempotent (test_phase_b.AdapterTests.test_idempotent) ... ok
+test_independent_recovery (test_phase_b.AdapterTests.test_independent_recovery) ... ok
+test_invalid_candidate (test_phase_b.AdapterTests.test_invalid_candidate) ... ok
+test_no_overwrite (test_phase_b.AdapterTests.test_no_overwrite) ... ok
+test_noop (test_phase_b.AdapterTests.test_noop) ... ok
+test_pending (test_phase_b.AdapterTests.test_pending) ... ok
+test_rollback (test_phase_b.AdapterTests.test_rollback) ... ok
+test_storage_failure_blocks_promotion (test_phase_b.AdapterTests.test_storage_failure_blocks_promotion) ... ok
+test_success (test_phase_b.AdapterTests.test_success) ... ok
+test_wrong_digest (test_phase_b.AdapterTests.test_wrong_digest) ... ok
+test_cli_fail_closed (test_phase_b.GuardTests.test_cli_fail_closed) ... ok
+test_collect_real_readonly (test_phase_b.GuardTests.test_collect_real_readonly) ... ok
+test_environment (test_phase_b.GuardTests.test_environment) ... ok
+test_identity (test_phase_b.GuardTests.test_identity) ... ok
+test_missing_key (test_phase_b.GuardTests.test_missing_key) ... ok
+test_network (test_phase_b.GuardTests.test_network) ... ok
+test_ok_offline_only (test_phase_b.GuardTests.test_ok_offline_only) ... ok
+test_policy_path (test_phase_b.GuardTests.test_policy_path) ... ok
+test_unexpected_keys (test_phase_b.GuardTests.test_unexpected_keys) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.099s
+
+OK
+BLOCKED: offline preflight not satisfied

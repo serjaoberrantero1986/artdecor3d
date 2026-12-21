@@ -1,0 +1,12 @@
+{
+  "mode": "offline-only",
+  "deployable": false,
+  "nodes": {"A": "q052-origin", "B": "q052-recovery", "C": "q052-storage"},
+  "network_policy": "loopback-only for offline preflight",
+  "database": "artdecor_q052",
+  "owner": "q052_owner",
+  "seed_marker": "q052.synthetic=yes",
+  "external_services": [],
+  "live_operations": false,
+  "publication": false
+}
