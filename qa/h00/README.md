@@ -13,3 +13,7 @@ Testes: seis casos unitários do classificador; Playwright Chromium descartável
 ## Limites e próximo portão
 
 Não é uma versão implantável, acesso para o responsável ou convite de clientes. Não implementa controle de convites externos, HTTPS de demonstração ou MFA; nenhum teste de produção, dados reais, pagamentos, estoque real, performance em rede externa, todos os navegadores ou WCAG completa. Gestão é consulta, não homologação de escrita. A demonstração não usa a conta admin de produção. Os botões administrativos podem estar visíveis, mas as mutações são bloqueadas no gateway/banco. Não publicar artefatos com credenciais. Os testes existentes Q05 não são substituídos e Q05.2.2-E permanece pendente. Para próxima etapa propor ambiente dedicado acessível ao responsável, isolamento, autorização de acesso, aprovação de convite e verificação de TLS/noindex, sem mudanças implícitas na Oracle.
+
+## Correção de ambiente do CI
+
+CI #80 (497fa25ef558c0c6b688ce9ce18bcfdcc22824cf) encontrou incompatibilidade de Playwright 1.58.2 com Ubuntu 26.04 em ubuntu-latest antes do ensaio H00. Fixado somente o runner H00 em ubuntu-24.04, com Playwright instalado em prefixo separado para preservar dependências travadas da aplicação. Resultado do novo CI a confirmar; não houve liberação externa.

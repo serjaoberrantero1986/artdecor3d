@@ -340,7 +340,7 @@ jobs:
   h00-private-demo:
     name: H00 Homologação particular e demonstração privada
     if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
@@ -357,8 +357,11 @@ jobs:
       - run: npm ci
       - name: Navegador de teste descartável
         run: |
-          npm install --no-save --package-lock=false --ignore-scripts playwright@1.58.2
-          npx playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/h00-browser"
+          npm install --prefix "$RUNNER_TEMP/h00-browser" --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+          node "$RUNNER_TEMP/h00-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/h00-browser/node_modules/playwright" node_modules/playwright
       - name: Homologar visitante e administração sintética
         shell: bash
         run: |

@@ -2,6 +2,8 @@
 
 ## Checkpoint — H00 (homologação particular e demonstração privada)
 
+CI #80: instalação do navegador falhou por incompatibilidade Ubuntu 26.04/Playwright 1.58.2; ensaio H00 não iniciou. Correção restrita ao runner H00 Ubuntu 24.04 e dependência em prefixo separado; confirmar novo CI.
+
 Responsável aprova roadmap progressivo e critérios de encerramento Q05; autoriza H00 local descartável, dados sintéticos, validação das funcionalidades, separação administrativa e bloqueio de vendas, documentação, CI contents: read e commit/push apenas nesta branch. Ver revisão em docs/auditoria-tecnica-funcional-roadmap.md e qa/h00/README.md. O CI #79 está aprovado (11/11), Q05.2.2-D comprovada em runner único. Novo job H00 prepara overlay de demonstração exclusivamente no checkout descartável, banco novo, acesso de visitante e administração local separados, escrita de negócio revogada, navegador e testes negativos. Conferir logs/CI deste SHA antes de declarar aceite. Nenhuma mudança de app/produção permanente, contratação, provisionamento, publicação, merge, implantação, Oracle, dados reais ou abertura externa. Níveis 1/2 ainda não liberados ao usuário/cliente; H00 é preparação. Próximo portão: relatório e autorização específica para homologação em ambiente acessível ao responsável. Q05.2.2-E e ensaio independente continuam pendentes.
 
 ## Checkpoint — Q05.2.2-D (integração descartável)
