@@ -1,7 +1,7 @@
 'use client';
 import {useState,useEffect,type FormEvent} from 'react';
 import {api} from '../../account-context';
-import {estimate,scaled} from '../../../lib/recipe.mjs';
+import {estimate,scaled,batchYield} from '../../../lib/recipe.mjs';
 import {money} from '../../../lib/shop';
 
 export type Item={id:string;name:string;code:string;unit:string;kind:string;active:boolean;tracked:boolean;
@@ -78,7 +78,7 @@ export default function Stock(){
             <small>{new Date(e.happened).toLocaleString('pt-BR')} · {e.responsible} · #{e.operation.slice(0,8)}</small>
             <h2>{i?label(i):e.item} · {e.action}</h2><p>{e.reason}</p>
             {e.action==='produção'&&e.report&&<details><summary>{e.version?'Ficha v'+e.version:'Lote manual'} · {e.report.cost?money(e.report.cost.total)+' por lote · '+(e.report.pieces?money(e.report.cost.unit)+' por peça':'perda total'):'Custo pendente'}</summary>
-              {e.report.lost?<p>Perdas · {e.report.lost} {e.report.lost===1?'peça':'peças'} · {e.report.lossReason}</p>:null}
+              {e.report.lost!=null&&<p>Fabricadas · {e.report.pieces+e.report.lost} · Boas · {e.report.pieces} · Perdas · {e.report.lost}{e.report.lossReason?' · '+e.report.lossReason:''}</p>}
               {e.report.expected&&<><p>Consumo previsto</p><Details lines={e.report.expected}/></>}
               <p>Consumo registrado</p><Details lines={e.report.lines}/><p>Outros custos · {money(e.report.extra)}</p>
             </details>}</div>
@@ -127,17 +127,19 @@ export function Editor({item,items,action,recipes,close,job}:{job?:{id:string;st
     return {...l,cost:m?.cost==null?null:Number(m.cost)};
   });
   const cents=/^\d{1,7}([.,]\d{1,2})?$/.test(extra)?Math.round(Number(extra.replace(',','.'))*100):-1;
-  const good=Number(qty)-Number(lost);
-  const result=estimate(inputs,cents,job?String(good||1):qty);
+  const yieldInfo=production?batchYield(qty,lost):null;
+  const good=yieldInfo?.good;
+  const result=production?(yieldInfo?estimate(inputs,cents,String(good||1)):null):estimate(inputs,cents,qty);
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     if(busy)return;
-    if(job&&!confirm('Concluir a ordem e registrar o consumo no estoque? Esta operação não pode ser repetida.'))return;
+    if(production&&!yieldInfo){setError('Confira o total fabricado e as perdas.');return;}
+    if(production&&!confirm('Registrar lote, perdas e consumo no estoque? Esta operação não pode ser repetida.'))return;
     const form=new FormData(e.currentTarget);
     setBusy(true);setError('');
     try{
       await api(job?'/api/admin/management/producao':url,'POST',{item:item.id,revision:item.revision,action,id:job?.id??id,
-        stage:'done',from:job?.stage,lost,lossReason:form.get('lossReason'),version:current?.version??0,
+        stage:'done',from:job?.stage,...(production?{lost,lossReason:form.get('lossReason')}:{}),version:current?.version??0,
         reason:form.get('reason'),quantity:qty,inputs:batch?inputs:[],extra:cents});
       close(true);
     }catch(e){setError((e as Error).message);setBusy(false)}
@@ -149,15 +151,15 @@ export function Editor({item,items,action,recipes,close,job}:{job?:{id:string;st
         'Sem ficha cadastrada. Informe o consumo total deste lote.'}</p>:<p>Saldo registrado · {available(item)}</p>}
     </div>
     {job&&<p className="wide">OP {job.id.slice(0,8)} · Meta de {job.planned} peças. Informe o total fabricado, incluindo defeitos. Confira o consumo real antes de concluir.</p>}
-    <label>{job?'Total fabricado':recipe?'Rendimento da ficha':production?'Peças boas produzidas':minimum?'Avisar quando o saldo atingir ou ficar abaixo de':'Quantidade total contada'} ({item.unit})
+    <label>{production?'Total fabricado (incluindo perdas)':recipe?'Rendimento da ficha':minimum?'Avisar quando o saldo atingir ou ficar abaixo de':'Quantidade total contada'} ({item.unit})
       <input name="quantity" inputMode={item.code?'numeric':'decimal'} required value={qty} onChange={e=>{
         setQty(e.target.value);if(production&&!changed)suggest(e.target.value);
       }}/>
     </label>
-    {job&&<>
+    {production&&<>
       <label>Peças perdidas<input required name="lost" inputMode="numeric" value={lost} onChange={e=>setLost(e.target.value)}/></label>
       {Number(lost)>0&&<label className="wide">Motivo das perdas<input name="lossReason" required maxLength={200}/></label>}
-      <p className="wide">{good>=0&&Number.isInteger(good)?good+(good===1?' peça boa entrará no estoque.':' peças boas entrarão no estoque.'):'Confira as quantidades.'}</p>
+      <p className="wide">{yieldInfo?yieldInfo.good+(yieldInfo.good===1?' peça boa entrará no estoque.':' peças boas entrarão no estoque.'):'Confira as quantidades.'}</p>
     </>}
     {!recipe&&!job&&<label>{production?'Identificação do lote':'Justificativa'}<input name="reason" maxLength={200} required/></label>}
     {batch&&<>
@@ -182,7 +184,7 @@ export function Editor({item,items,action,recipes,close,job}:{job?:{id:string;st
       <label className="wide">Outros custos do lote (R$) · mão de obra, energia e demais despesas
         <input name="extra" required inputMode="decimal" value={extra} onChange={e=>{setExtra(e.target.value);setChanged(true)}}/>
       </label>
-      <div className="wide" aria-live="polite"><h2>{result?'Custo estimado · '+money(result.total)+' por lote · '+(job&&good===0?'perda total':money(result.unit)+' por peça boa'):'Estimativa pendente'}</h2>
+      <div className="wide" aria-live="polite"><h2>{result?'Custo estimado · '+money(result.total)+' por lote · '+(production&&good===0?'perda total':money(result.unit)+' por peça boa'):'Estimativa pendente'}</h2>
         <p>Base de cálculo · última compra válida de cada insumo e outros custos. O preço de venda não será alterado.</p></div>
       {recipe&&recipes.length>0&&<details className="wide"><summary>Versões salvas ({recipes.length})</summary>
         {recipes.map(r=><div key={r.version}><p>v{r.version} · {r.pieces} un · {r.responsible} · {new Date(r.created_at).toLocaleString('pt-BR')}</p>
@@ -190,7 +192,7 @@ export function Editor({item,items,action,recipes,close,job}:{job?:{id:string;st
       </details>}
     </>}
     {error&&<p className="wide" role="alert">{error}</p>}
-    <button className="primary" disabled={batch&&!materials.length}>{busy?'Salvando…':job?'Concluir ordem':recipe?'Salvar ficha técnica':'Confirmar '+action}</button>
+    <button className="primary" disabled={(batch&&!materials.length)||(production&&!yieldInfo)}>{busy?'Salvando…':job?'Concluir ordem':recipe?'Salvar ficha técnica':'Confirmar '+action}</button>
     <button className="secondary" type="button" onClick={()=>close(false)}>Cancelar</button>
   </fieldset></form>
 }

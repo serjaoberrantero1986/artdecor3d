@@ -204,6 +204,21 @@ try{
   }).then(r=>r.status)));
   assert.deepEqual(results.sort(),[200,409]);
   assert.equal(Number((await stock(product.id)).balance),3);
+  // Lote direto com perdas: validação, custo de perda total e repetição.
+  const direct={...batch,id:randomUUID(),revision:(await stock(product.id)).revision,quantity:'2',lost:'2',lossReason:'Quebra fictícia',inputs:[{item:material.id,quantity:'0,1'}],extra:100};
+  await call('estoque',{...direct,lost:'3'},400);
+  await call('estoque',{...direct,lossReason:''},400);
+  const directBefore=await stock(product.id);
+  await call('estoque',direct,409); // estoque sem insumo: rollback
+  await call('estoque',{id:randomUUID(),action:'inventário',item:material.id,quantity:'1',reason:name,revision:(await stock(material.id)).revision});
+  await call('estoque',direct);
+  await call('estoque',direct,409);
+  const directReport=(await call('estoque?item='+product.id)).events.find(e=>e.operation===direct.id).report;
+  assert.equal(directReport.pieces,0);assert.equal(directReport.lost,2);
+  assert.equal(directReport.cost,null); // compra cancelada: custo desconhecido, não inventado
+  assert.equal(Number((await stock(product.id)).balance),Number(directBefore.balance));
+  assert.equal(Number((await stock(material.id)).balance),0.9);
+  console.log('MOD04 OK — lote direto, perda total, consumo único e rejeição sem saldo.');
   const bill={id:randomUUID(),action:'create',amount:'18,50',direction:'out',category:'Energia',description:name,due:'2026-01-10'};
   await call('financeiro',{...bill,amount:'-1'},400);
   await call('financeiro',bill);
