@@ -26,6 +26,7 @@ export default function Stock(){
       .catch(e=>{if(live)setNotice(e.message)});
     return ()=>{live=false};
   },[history,page,refresh]);
+  useEffect(()=>{const code=new URLSearchParams(location.search).get('produto');if(code){setSearch(code);setFilter('produto');}},[]);
   const items=data?.items??[];
   const missing=items.filter(i=>Number(i.balance)>0&&i.valuation===null).length;
   const visible=items.filter(i=>label(i).toLowerCase().includes(search.toLowerCase())&&

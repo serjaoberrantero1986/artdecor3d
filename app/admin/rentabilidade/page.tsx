@@ -7,7 +7,7 @@ import '../gestao/management.css';
 import './profit.css';
 
 type Row={id:string;code:string;name:string;internal:number|null;visible:number|null;alert:boolean;
-  issue?:string;cost?:number;target:number;savedMargin:number;drop:number|null;material:string;
+  issue?:string;cost?:number;costBasis?:'recipe'|'manual-unit'|'manual-batch';target:number;savedMargin:number;drop:number|null;material:string;
   result?:ReturnType<typeof calculatePrice>};
 const fmt=(v:number)=>v.toLocaleString('pt-BR',{maximumFractionDigits:2});
 function status(p:Row){
@@ -34,7 +34,7 @@ export default function Profit(){
     (!filter||(filter==='alert'?p.alert:filter==='pending'?!p.result:!p.alert&&p.result)));
   return <main className="management registry profit"><section>
     <span className="eyebrow">ARTDECOR GESTÃO</span><h1>Rentabilidade</h1>
-    <p>Custos da ficha atual pela última compra válida de cada insumo. A margem considera as taxas e despesas adicionais da última precificação salva.</p>
+    <p>Custos da ficha atual pela última compra válida de cada insumo. Sem ficha, o painel usa a última precificação manual válida, quando disponível. Custos manuais não se atualizam com novas compras.</p>
     <p>O cálculo usa o preço publicado quando disponível. Salvar um novo preço interno exige outra publicação para alterar a loja.</p>
     {error?<p role="alert">{error} <button className="text-button" onClick={()=>location.reload()}>Tentar novamente</button></p>:loading?<p>Calculando…</p>:<>
       <div className="mg-stats"><div>Alertas de margem<strong>{rows.filter(p=>p.alert).length}</strong></div>
@@ -52,12 +52,14 @@ export default function Profit(){
           <div><small>{p.code} · <b className={p.alert?'warning':''}>{status(p)}</b></small><h2>{p.name}</h2>
             <dl>
               <div><dt>Custo de produção</dt><dd>{p.cost==null?'—':money(p.cost)}</dd></div>
+              <div><dt>Origem do custo</dt><dd>{p.costBasis==='recipe'?'Ficha atual':p.costBasis==='manual-unit'?'Manual por peça':p.costBasis==='manual-batch'?'Manual por lote':'Pendente'}</dd></div>
               <div><dt>{p.visible?'Venda na loja':'Preço interno'}</dt><dd>{money(p.visible??p.internal)}</dd></div>
               <div><dt>Margem atual</dt><dd>{r?fmt(r.margin)+'%':'—'}</dd></div>
               <div><dt>Meta</dt><dd>{r?fmt(p.target)+'%':'—'}</dd></div>
             </dl>
             {p.issue&&<p>{p.issue}</p>}
-            {p.visible&&p.internal!==p.visible&&<p>Preço interno de {money(p.internal)} ainda não publicado.</p>}
+            {p.internal!=null&&p.internal!==p.visible&&<p>Preço interno de {money(p.internal)} difere do publicado. Revise antes de publicar.</p>}
+            {p.costBasis?.startsWith('manual')&&<p>Estimativa baseada nos dados salvos, sem atualização automática de matéria-prima.</p>}
             {p.drop!=null&&<p className="warning">Última compra de {p.material} · queda de {fmt(p.drop)} pontos percentuais na margem, mantendo o preço de venda.</p>}
             {r&&<details open={p.alert}><summary>Resultados e limites de desconto</summary>
               <p>Equilíbrio {money(r.minimum)} · Sugestão {money(r.suggested)} · {r.profit<0?'Venda abaixo do equilíbrio':'Desconto máximo '+fmt(r.discount)+'%'}</p>
@@ -65,7 +67,7 @@ export default function Profit(){
               <p>Margem na última precificação salva · {fmt(p.savedMargin)}%</p>
             </details>}
           </div>
-          <a className="secondary" href={p.cost==null?'/admin/gestao/estoque':'/admin/precos?id='+p.id+'&ficha=1'}>{p.cost==null?'Ver estoque':'Revisar preço'}</a>
+          <a className="secondary" href={'/admin/precos?id='+p.id+(p.costBasis==='recipe'?'&ficha=1':'')}>Revisar preço</a>
         </article>
       })}
     </>}

@@ -7,7 +7,7 @@ import './pricing.css';
 
 type Inputs=Record<string,string>;
 type Entry={version:number;created_at:string;inputs:Inputs;result:ReturnType<typeof calculatePrice>};
-type Data={live:{source?:Inputs;issue?:string;cost:number;extra:number;visible:number|null};product:{code:string;name:string;revision:number;kind:string;width_cm:string;height_cm:string};history:Entry[]};
+type Data={live:{source?:Inputs;issue?:string;cost:number;extra:number;visible:number|null;internal:number|null};product:{code:string;name:string;revision:number;kind:string;width_cm:string;height_cm:string};history:Entry[]};
 const initial:Inputs={mode:'unit',price:''};
 const money=(n:number)=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const percent=(n:number)=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
@@ -26,6 +26,7 @@ function Calculator(){
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   const [url,setUrl]=useState('');
+  const [dirty,setDirty]=useState(false);
   useEffect(()=>{
     const endpoint='/api/admin/pricing?id='+encodeURIComponent(new URLSearchParams(location.search).get('id')??'');
     setUrl(endpoint);
@@ -36,6 +37,12 @@ function Calculator(){
       setData(d);
     }).catch(e=>setNotice(e.message));
   },[]);
+  useEffect(()=>{
+    if(!dirty)return;
+    function warn(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=true;}
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[dirty]);
   const product=data?.product;
   const latest=data?.history[0];
   const linear=product?.kind==='linear';
@@ -43,7 +50,7 @@ function Calculator(){
   const recipe=inputs.mode==='recipe';
   const batch=recipe||inputs.mode==='batch';
   function change(key:string,value:string){
-    setInputs(old=>({...old,[key]:value}));setNotice('');
+    setInputs(old=>({...old,[key]:value}));setNotice('');setDirty(true);
   }
   function field(key:string,label:string,unit='R$'){
     return <label key={key}>{label} ({unit})
@@ -58,12 +65,13 @@ function Calculator(){
   }
   async function save(){
     if(!result||!product||busy)return;
-    if(!window.confirm('Salvar '+money(result.price)+' por peça para '+product.code+'?'+(result.profit<0?' Este preço gera prejuízo.':'')))return;
+    if(!window.confirm('Salvar PREÇO INTERNO de '+money(result.price)+' por peça para '+product.code+'? A loja não será atualizada até nova publicação.'+(result.profit<0?' Este preço gera prejuízo.':'')))return;
     setBusy(true);setNotice('');
     try{
       const entry=await api<Entry>(url,'PUT',{inputs,version:latest?.version??0,revision:product.revision});
-      setData(old=>old&&({...old,history:[entry,...old.history].slice(0,50)}));
-      setNotice('Precificação salva no catálogo interno.');
+      setData(old=>old&&({...old,live:{...old.live,internal:entry.result.price},history:[entry,...old.history].slice(0,50)}));
+      setDirty(false);
+      setNotice('Preço interno salvo. A vitrine não foi alterada.');
     }catch(e){setNotice((e as Error).message);}
     finally{setBusy(false);}
   }
@@ -71,20 +79,22 @@ function Calculator(){
     <a href="/admin">← Produtos</a> · <a href="/admin/rentabilidade">Rentabilidade</a>
     <header><span className="eyebrow">GESTÃO / PRECIFICAÇÃO</span>
       <h1>{product?product.code+' · '+product.name:'Precificação'}</h1>
-      {data?.live.visible!=null&&<p>Preço publicado na loja · {money(data.live.visible)}</p>}
-      <p>{data?latest?'Preço salvo por peça · '+money(latest.result.price):'Preço ainda não definido':notice||'Carregando…'}</p>
+      {data&&<div className="pr-snapshot"><div><small>PREÇO INTERNO</small><b>{data.live.internal==null?'Não definido':money(data.live.internal)}</b></div><div><small>PREÇO PUBLICADO</small><b>{data.live.visible==null?'Sob consulta / não publicado':money(data.live.visible)}</b></div></div>}
+      {data&&data.live.internal!==data.live.visible&&<p>Preço interno e vitrine diferentes. A publicação é uma ação separada.</p>}
+      {dirty&&<p role="status">Simulação com alterações não salvas.</p>}
+      {!data&&<p>{notice||'Carregando…'}</p>}
     </header>
     {data&&<><div className="pr-grid"><fieldset disabled={busy}>
       <legend>Produção</legend>
       <label className="full">Como informar o custo?
-        <select value={inputs.mode} onChange={e=>{if(e.target.value==='recipe')setInputs({...inputs,...data.live.source});else change('mode',e.target.value)}}>
+        <select value={inputs.mode} onChange={e=>{if(e.target.value==='recipe'){setInputs({...inputs,...data.live.source});setDirty(true);setNotice('');}else change('mode',e.target.value)}}>
           {(data.live.source||recipe)&&<option value="recipe">Ficha técnica</option>}
           <option value="unit">Custo por peça</option><option value="batch">Custo por lote</option>
         </select>
       </label>
       <small className="full">Preencha todos os custos e taxas aplicáveis. Digite 0 quando não houver despesa.</small>
-      {!data.live.source&&<small className="full">{data.live.issue} · <a href="/admin/gestao/estoque">Ver estoque</a></small>}
-      {recipe?<p className="full">Ficha v{inputs.recipeVersion} · {inputs.produced} peças · {money(Number(inputs.millis)/1000)} por lote. O total inclui os outros custos da ficha. Informe abaixo apenas despesas adicionais.</p>:batch?<>{field('produced','Peças produzidas','un.')}{field('lost','Perdas','un.')}
+      <small className="full">{data.live.source?'Ficha técnica disponível.':data.live.issue||'Sem custo atualizado de ficha técnica.'} · <a href={'/admin/gestao/estoque?produto='+encodeURIComponent(product?.code??'')}>Conferir ficha e insumos</a></small>
+      {recipe?<p className="full">Ficha v{inputs.recipeVersion} · {inputs.produced} peças aproveitáveis · {money(Number(inputs.millis)/1000)} por lote. O total inclui os outros custos da ficha. Informe abaixo apenas despesas adicionais.</p>:batch?<>{field('produced','Peças produzidas','un.')}{field('lost','Perdas','un.')}
         <small className="full">Inclua as perdas na quantidade produzida. Informe os custos totais do lote abaixo.</small>
         {Object.entries(costs).map(([k,v])=>field(k,v))}</>:field('unit','Custo unitário')}
       {field('fixed','Despesa adicional por peça')}
@@ -114,7 +124,7 @@ function Calculator(){
       {result.profit>=0&&<small>Limite sem prejuízo · {percent(result.discount)}</small>}
       {simulation?<p>{money(simulation.price)} por peça · {simulation.loss?'Com prejuízo':'Sem prejuízo'}</p>:simulation===null&&<p>Informe de 0 a 99,99%.</p>}
       </>:<p>{reason}</p>}
-      <button className="primary" disabled={!result||busy} onClick={save}>{busy?'Salvando…':'Salvar'}</button>
+      <button className="primary" disabled={!result||busy} onClick={save}>{busy?'Salvando…':'Salvar preço interno'}</button>
       <small>O desconto simulado não altera o preço salvo. Para exibir o preço, marque a opção em Fotos e publicação e publique novamente.</small>
       <a href={'/admin/fotos?id='+new URLSearchParams(url.split('?')[1]).get('id')}>Fotos e publicação</a>
       <p role="status">{notice}</p>
@@ -124,7 +134,7 @@ function Calculator(){
     {data.history.map(h=><details key={h.version}>
       <summary>{new Date(h.created_at).toLocaleString('pt-BR')} · {money(h.result.price)} · {percent(h.result.margin)}</summary>
       <p>Produção por peça {money(h.result.cost)} · Sugestão {money(h.result.suggested)} · Resultado por peça {money(h.result.profit)}</p>
-      <button className="secondary" disabled={busy} onClick={()=>{setInputs(h.inputs);setDiscount('');setNotice('Versão histórica para simulação. Para salvar com custos atuais, selecione novamente o modo de cálculo.');window.scrollTo(0,0)}}>Simular esta versão</button>
+      <button className="secondary" disabled={busy} onClick={()=>{setInputs(h.inputs);setDirty(true);setDiscount('');setNotice('Versão histórica para simulação. Para salvar com custos atuais, selecione novamente o modo de cálculo.');window.scrollTo(0,0)}}>Simular esta versão</button>
     </details>)}</>}
   </main>;
 }
