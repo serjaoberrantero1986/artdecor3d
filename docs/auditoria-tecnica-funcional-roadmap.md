@@ -1,5 +1,49 @@
 # ArtDecor 3D — Auditoria técnica e funcional e roadmap até v1.0.0
 
+## Diretriz vigente aprovada — 22/12/2026: desenvolvimento contínuo em produção
+
+O responsável cancela definitivamente a preparação de versão local para seu uso e aprova o site público em https://artdecor.educapro.site, sem senha de entrada da vitrine, como primeira prioridade, antes da divulgação comercial. Autoriza registrar o planejamento, preparar e implantar módulos concluídos progressivamente, mediante validações essenciais e possibilidade de reversão. Preservar autenticação administrativa, HTTPS, dados, backups e todos os demais serviços. Não autoriza contratação, exclusão de dados ou alterações nos outros serviços. Esta decisão substitui a sequência de liberação local/convidados da revisão H00 abaixo, que permanece como histórico e evidência; não elimina requisitos funcionais nem o checklist R01.
+
+### Separação de acesso público e lançamento comercial
+
+- Publicar a vitrine sem BasicAuth de entrada, após verificação mínima das condições operacionais autorizadas. Administração continua autenticada, autorizada por função e protegida no servidor.
+- Inicialmente manter cadastro público, vendas reais e indexação desativados, conforme autorização H01 anterior; divulgar e habilitar transações somente por decisão expressa posterior, após requisitos aplicáveis. Site não divulgado é público e pode ser descoberto. Noindex não constitui controle de acesso.
+- H00 foi aprovado no CI #81 (12/12), commit 055daf9c02f95d76897676ecddab7dcbae8cfab9. Seu overlay descartável não é código de produção; não promover o overlay nem assumir que seu bloqueio de vendas já existe na aplicação implantada.
+- Para evitar colisão de identificadores, chamar a primeira entrega operacional de PUB-01 (H01 online, denominação utilizada na conversa); o ID histórico H01 da matriz continua significando homologação de dados reais. O marco H00 permanece concluído no escopo descartável, sem nova instalação local para o proprietário.
+
+### Ordem de implantação aprovada
+
+| Ordem | Entrega | Relação com checklist original |
+|---|---|---|
+| 01 | Liberação pública sem divulgação | PUB-01: HTTPS, saúde, autenticação administrativa, cadastro/checkout inicialmente bloqueados, noindex, backup e reversão |
+| 02 | Vitrine, catálogo, calculadora e Studio | H03; navegação, imagens, responsividade e simulador público sem exposição de dados privados |
+| 03 | Produtos, custos e precificação | C05, H01; publicação explícita, custos e preços conferidos |
+| 04 | Estoque e produção | C03/C04; insumos, fornecedores, compras, fichas, lotes, perdas e disponibilidade |
+| 05 | Carrinho, checkout e pedidos | C01–C03 e parte de L01; endereço, retirada/entrega, reserva, confirmação, cancelamento, idempotência; sem venda real antes do aceite |
+| 06 | PDV e integração financeira | C01/C02, H02; recebimento único, reembolso, conciliação e fluxo integrado |
+| 07 | Pagamentos | L01, F01; Pix/cartões em sandbox antes de habilitação real, conciliação, estornos e validação de notificações |
+| 08 | Fretes, entregas e notificações | L01/L03; prazo, logística, rastreio, consentimento |
+| 09 | Contas, segurança e privacidade | S01–S03, L02; recuperação, MFA, permissões, sessões, políticas; proteção mínima de acesso exigida desde PUB-01, não adiada |
+| 10 | Relatórios e gestão empresarial | F01–F03; indicadores, caixa, recebíveis, escopo fiscal e contábil |
+| 11 | Homologação extensa e encerramento Q05 | Q02–Q05, H01–H03; regressões integrais, concorrência, carga, acessibilidade, DR A/B/C, RTO/RPO e 31 grupos |
+| 12 | Lançamento comercial v1.0.0 | R01 integral, aceite do responsável, ativação comercial, indexação e divulgação |
+
+A ordem é de entregas, não dispensa dependências. Se uma alteração exigir segurança, integridade ou migração prévia, resolver essa dependência antes de promover o módulo. Reutilizar código existente, manter identidade visual, evitar reescrita. Identificar versões por commit/digest real; não prometer datas. O responsável avalia cada módulo no site definitivo, sem instalação no computador.
+
+### Regra de promoção incremental
+
+Para cada entrega: mudança de escopo pequeno em branch de desenvolvimento, testes unitários e regressões pertinentes em CI descartável, build e imagem ARM64 do SHA candidato, verificação de segurança proporcional, compatibilidade de schema, backup preventivo verificado e plano de retorno. Preservar os gates do CD, proteção da branch de promoção e aprovação da revisão/digest; não automatizar promoção silenciosa. Migração de schema requer ensaio e procedimento próprio compatível com a baseline do CD. Após promoção: confirmar saúde, revisão/digest, HTTPS, fluxos afetados, limites de acesso, demais serviços e possibilidade de retorno; registrar evidências. Não executar suítes destrutivas, carga ou fixtures no banco real. Não confundir autorização geral de desenvolvimento com aprovação de alterações fora do escopo. Os testes extensos inéditos são adiados; testes existentes e verificações essenciais não são suprimidos.
+
+### Q05 adiada, não encerrada
+
+Preservar Q05.1, Q05.2.2-B/C/D, matriz e evidências até CI #81; não criar novos laboratórios de demonstração para o responsável. Retomar Q05.2.2-E e ensaio independente na etapa 11. Permanecem os critérios aprovados de 31/31 grupos, RPO <=24h, RTO rollback <=15min, perda total <=8h após recursos disponíveis, recuperação funcional, persistência, isolamento e limpeza. Q04 (backups efetivos) e retorno mínimo são condições das promoções, não atividades adiadas. Se backup/saúde/reversão indispensáveis não puderem ser confirmados, bloquear a intervenção específica, não o desenvolvimento inteiro. Nenhuma contratação autorizada.
+
+### Situação operacional neste registro
+
+CI #81 confirmado no GitHub; manifesto aprovado segue na revisão 90026506e28037ef95a6379b7b9dedfa6b4451a1, digest sha256:4f94dc52b535d271c5991af53fe1eaa0307019868ae5d61a23ca93b43f0ad6f7. Isso não comprova a versão em execução. Configuração histórica de preview usa middleware BasicAuth e HTTPS; o código aprovado contém checkout capaz de criar pedidos de conta autenticada. O bloqueio de negócio do H00 não é permanente. Não remover senha sem confirmar ou implementar a proteção comercial inicialmente autorizada, isolamento, saúde, HTTPS e reversão. Não há conexão administrativa Oracle nesta sessão; consulta web do domínio não confirmou disponibilidade. Não foi realizada abertura, promoção ou alteração no servidor. Próximo trabalho: obter acesso administrativo autorizado sem compartilhar segredos pelo chat, concluir PUB-01 com verificação e alteração exclusiva da ArtDecor 3D. Não alterar Traefik global, outros serviços, banco alheio ou rede compartilhada. Este commit é documental, em test/q05-2-laboratorio-v0.8.6, sem publicação de imagem.
+
+As seções seguintes registram revisões históricas; em caso de conflito de sequência de liberação, prevalece a diretriz vigente acima. Os requisitos do checklist original continuam válidos para lançamento comercial.
+
 ## Revisão aprovada — 22/12/2026: utilização progressiva (H00)
 
 O responsável aprova a priorização de uso particular e demonstração privada, sem alterar os gates de lançamento público. Base Q05.2.2-D, commit 5465d0ef656bdcf9a624fde0c230a0b990b74c03, CI #79 (11/11), recuperação integrada sintética. O planejamento original abaixo é histórico e continua aplicável aos requisitos de negócio; esta seção reordena as entregas. Não autoriza implantação, publicação, contratação, Oracle, dados reais ou abertura externa.
