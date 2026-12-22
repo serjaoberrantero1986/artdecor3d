@@ -13,6 +13,8 @@ O responsável cancela definitivamente a preparação de versão local para seu 
 
 ### Ordem de implantação aprovada
 
+**Atualização de execução (22/12/2026):** ordens 01 (PUB-01) e 02 concluídas. Módulo 02 implantado e confirmado pelo Termius: revisão 42f516f166daf487d3ec56898fd527ffafe43d27, PRs #12 e #13 integrados, CI #86 7/7, Studio público HTTP 200, administração HTTP 401 sem sessão, checkout/cadastro desativados, backups com resultado de sucesso e timer ativo. Próxima ordem 03, aguardando autorização do responsável. Evidências e limites no checkpoint de continuidade. A avaliação do usuário e homologação extensa não se confundem com implantação concluída.
+
 | Ordem | Entrega | Relação com checklist original |
 |---|---|---|
 | 01 | Liberação pública sem divulgação | PUB-01: HTTPS, saúde, autenticação administrativa, cadastro/checkout inicialmente bloqueados, noindex, backup e reversão |
