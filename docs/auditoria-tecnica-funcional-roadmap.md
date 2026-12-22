@@ -1,5 +1,20 @@
 # ArtDecor 3D — Auditoria técnica e funcional e roadmap até v1.0.0
 
+## Revisão aprovada — 22/12/2026: utilização progressiva (H00)
+
+O responsável aprova a priorização de uso particular e demonstração privada, sem alterar os gates de lançamento público. Base Q05.2.2-D, commit 5465d0ef656bdcf9a624fde0c230a0b990b74c03, CI #79 (11/11), recuperação integrada sintética. O planejamento original abaixo é histórico e continua aplicável aos requisitos de negócio; esta seção reordena as entregas. Não autoriza implantação, publicação, contratação, Oracle, dados reais ou abertura externa.
+
+| Nível | Escopo | Critérios mínimos para autorizar liberação |
+|---|---|---|
+| 1 Particular | Avaliação local de catálogo, Studio, calculadora e gestão | Revisão identificada e testada, dados sintéticos, administração autenticada, ambiente separado, desktop/mobile, sem operações reais; aprovação do responsável em ambiente específico |
+| 2 Convidados | Catálogo, imagens, cálculo e Studio sem persistência pessoal | Acesso controlado individual/revogável, separação de administração, cadastro público fechado, proibição no servidor de vendas/pagamentos/carrinho/estoque e coleta pessoal; aviso de valores ilustrativos; verificar proteção, TLS, noindex e ausência de acesso à produção; autorização explícita antes de compartilhar |
+| 3 Piloto comercial | Clientes selecionados, pedidos e pagamentos manuais conferidos | Q05 encerrada, C01–C05 e S01–S03 aplicáveis homologados; H01–H03, inventário/preços reais autorizados, não duplicar pedido/PDV/financeiro, reserva/disponibilidade, regras de pagamento/entrega/reembolso, privacidade, fiscal e atendimento definidos; aceite específico |
+| 4 Público v1.0.0 | Cadastro aberto e loja | Checklist de R01 integral, operação monitorada, plano de retorno, aprovação expressa; nenhum bloqueio de lançamento dispensado por H00 |
+
+H00 é a preparação descartável dos níveis 1/2, não a sua liberação externa. A gestão nesta demonstração é somente leitura; uso interno de escrita com dados fictícios poderá ser homologado separadamente. Pagamentos online, frete automático, relatórios avançados e 3D avançado não são exigidos para demonstração, nem para piloto se houver procedimento manual seguro e aceito quando aplicável. Não inventar datas nem estimativa de percentual de conclusão.
+
+Q05 em paralelo: Q05.2.2-E é a última preparação planejada, seguida de ensaio independente A/B/C e aceite final. Critérios: configuração executável e revisada, isolamento/TLS/credenciais segregadas, perda completa da origem, recuperação integral de banco e aplicação, rollback e falhas, timers/reboot/persistência, RPO <=24h em rotina saudável, RTO rollback <=15 min e perda total <=8h após recursos disponíveis, 31/31 grupos aceitos com evidências, limpeza/revogação/custos, zero impacto não autorizado, relatório e aceite do responsável. Não criar subdivisões preparatórias sem falha relevante ou requisito objetivo. Não reduzir a matriz nem tratar CI único como prova de três máquinas. Provisionamento exige aprovação separada, cotação atualizada e teto aprovado. H00 não encerra Q05.
+
 **Data de referência:** 16/12/2026  
 **Estado:** proposta de planejamento para revisão do responsável; não constitui homologação comercial.  
 **Escopo:** aplicação ArtDecor 3D, processos industriais e comerciais, segurança, qualidade, infraestrutura e recuperação. Nenhuma alteração operacional autorizada por este documento.

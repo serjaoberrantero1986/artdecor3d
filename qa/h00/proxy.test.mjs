@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {classify,guestHost,adminHost} from './proxy.mjs';
+const g=(method,path,host=guestHost,origin='http://'+guestHost)=>classify('guest',method,path,host,origin);
+const a=(method,path,origin='http://'+adminHost)=>classify('admin',method,path,adminHost,origin);
+test('guest catalog, studio and assets',()=>{for(const path of ['/','/studio','/produtos/pd01','/images/logo.png','/_next/static/chunks/abc.js'])assert.equal(g('GET',path),'forward');});
+test('guest session and cart are empty',()=>{assert.equal(g('GET','/api/account/me'),'anonymous');assert.equal(g('GET','/api/shop/basket'),'basket');});
+test('private routes denied',()=>{for(const p of ['/admin','/admin/studio','/api/admin/overview','/api/shop/manage','/api/cloud/projects','/conta','/carrinho','/pedidos'])assert.equal(g('GET',p),'deny');});
+test('all guest writes denied',()=>{for(const m of ['POST','PUT','PATCH','DELETE','OPTIONS'])for(const p of ['/api/account/register','/api/shop/checkout','/api/admin/management/pdv','/api/cloud/projects','/studio'])assert.equal(g(m,p),'deny');});
+test('unexpected paths and host rejected',()=>{for(const p of ['//admin','/produtos/../admin','/produtos/%2e%2e/admin','/api%2fadmin/overview','http://localhost:3000/admin','/images//logo.png','/admin/'])assert.equal(g('GET',p),'deny');assert.equal(g('GET','/','example.invalid'),'deny');});
+test('admin read and restricted authentication only',()=>{assert.equal(a('GET','/api/admin/products'),'forward');assert.equal(a('POST','/api/account/login'),'auth');assert.equal(a('POST','/api/account/logout'),'auth');assert.equal(a('POST','/api/account/login','http://'+guestHost),'deny');for(const p of ['/api/account/register','/api/shop/checkout','/api/admin/management/financeiro','/api/admin/products','/api/cloud/projects'])assert.equal(a('POST',p),'deny');assert.equal(a('PUT','/api/admin/products'),'deny');});

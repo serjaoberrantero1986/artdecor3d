@@ -336,3 +336,33 @@ jobs:
           bash -n qa/q05-2/phase_d/integrated.sh
           python3 -B -m unittest discover -s qa/q05-2/phase_d -v
           bash qa/q05-2/phase_d/integrated.sh
+
+  h00-private-demo:
+    name: H00 Homologação particular e demonstração privada
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test/q05-2-laboratorio-v0.8.6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - name: Navegador de teste descartável
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Homologar visitante e administração sintética
+        shell: bash
+        run: |
+          bash -n qa/h00/run.sh
+          for f in qa/h00/*.mjs; do node --check "$f"; done
+          node --test qa/h00/proxy.test.mjs
+          bash qa/h00/run.sh
