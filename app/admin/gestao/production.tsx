@@ -4,6 +4,7 @@ import {api} from '../../account-context';
 import {today} from '../../../lib/management';
 import {money} from '../../../lib/shop';
 import {scaled} from '../../../lib/recipe.mjs';
+import {materialPlan} from '../../../lib/production-plan.mjs';
 import {Details,Editor,type Item,type Recipe,type Report} from './stock';
 
 const url='/api/admin/management/producao';
@@ -51,6 +52,7 @@ export default function Production(){
   const recipe=data?.recipes.find(r=>r.product===product);
   const open=jobs.filter(j=>!['done','cancelled'].includes(j.stage));
   const lost=jobs.reduce((n,j)=>n+(j.report?.lost??0),0);
+  const forecast=materialPlan(jobs,data?.recipes??[],items);
   return <main className="management registry"><section>
     <span className="eyebrow">ARTDECOR GESTÃO</span><h1>Ordens de produção</h1>
     {notice&&<p role="status" className="mg-note">{notice}</p>}
@@ -85,6 +87,12 @@ export default function Production(){
       <div className="mg-stats"><div>Em aberto<strong>{open.length}</strong></div>
         <div>Em atraso<strong>{open.filter(j=>j.deadline<today()).length}</strong></div>
         <div>Peças perdidas<strong>{lost}</strong></div></div>
+      <details className="mg-note"><summary>Necessidade de insumos nas ordens abertas</summary>
+        <p>Estimativa pela ficha fixada em cada ordem. Não reserva estoque; compare o consumo real na conclusão.</p>
+        {forecast.pending>0&&<p role="status">{forecast.pending} ordem(ns) sem previsão completa: confira ficha, insumos e quantidades.</p>}
+        {!forecast.rows.length&&<p>Nenhuma necessidade calculável.</p>}
+        {forecast.rows.map(m=><p key={m.id}><b>{m.name}</b> · previsto {m.required} {m.unit} · saldo {m.balance} {m.unit} · {m.active?m.shortage==='0'?'sem falta estimada':'falta estimada '+m.shortage+' '+m.unit:'insumo inativo'}</p>)}
+      </details>
       <div className="mg-search">
         <button disabled={busy} className="primary" onClick={()=>{setNotice('');setSale('');setProduct('');setQty('');plan(true)}}>+ Nova ordem</button>
         <select aria-label="Etapa" value={filter} onChange={e=>setFilter(e.target.value)}>
