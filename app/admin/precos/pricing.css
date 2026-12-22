@@ -18,3 +18,8 @@
 .pricing summary{cursor:pointer;color:var(--light)}
 @media(max-width:800px){.pr-grid{grid-template-columns:100%}.pricing aside{margin:0}}
 @media(max-width:520px){.pricing fieldset{grid-template-columns:100%}}
+
+.pr-snapshot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.pr-snapshot>div{display:grid;gap:6px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.pr-snapshot b{font-size:clamp(1rem,2.2vw,1.35rem);overflow-wrap:anywhere}
+@media(max-width:520px){.pr-snapshot{grid-template-columns:1fr}}

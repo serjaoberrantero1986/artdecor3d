@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import {MAX_PRICE_CENTS} from '../../../../lib/pricing.mjs';
 import {db,transaction} from '../../../../lib/server/db.mjs';
 import {body,handle,json,requireUser,HttpError} from '../../../../lib/server/http.mjs';
 
@@ -58,7 +59,7 @@ export function PUT(req){
       });
       await c.query('UPDATE ad_products SET gallery=$2,revision=revision+1 WHERE id=$1',[id,JSON.stringify(clean)]);
       if(action==='publish'){
-        if(data.showPrice&&(!p.price||Number(p.price)<=0||p.price!==data.price))
+        if(data.showPrice&&(!p.price||!Number.isSafeInteger(Number(p.price))||Number(p.price)<=0||Number(p.price)>MAX_PRICE_CENTS||p.price!==data.price))
           throw new HttpError(409,'Confira o preço atualizado antes de publicar.');
         await c.query(`UPDATE ad_products p SET storefront=ad_public_product(p) ||
           jsonb_build_object('price',CASE WHEN $2 THEN price_cents END),published=true WHERE id=$1`,[id,data.showPrice===true]);

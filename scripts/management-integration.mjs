@@ -61,6 +61,31 @@ try{
   await call('fornecedores',{...entry,...supplier,revision:1,active:false});
   await call('compras',{...buy,id:randomUUID()},400);
   const product=(await pool.query("INSERT INTO ad_products(code,name,kind,width_cm,height_cm,description,status) VALUES($1,$2,'area',50,25,'Teste','active') RETURNING id",['T'+id.slice(0,8).toUpperCase(),name])).rows[0];
+  // Precificação manual antes da ficha. A gravação interna não publica preço.
+  const priceUrl='admin/pricing?id='+product.id;
+  const first=await request(priceUrl);
+  const manual={mode:'batch',produced:'10',lost:'2',material:'8',labor:'4',energy:'2',packaging:'2',overhead:'0',
+    fixed:'0',tax:'0',payment:'0',commission:'0',margin:'20',price:''};
+  const manualPayload={inputs:manual,revision:first.product.revision,version:0};
+  const manualSaved=await request(priceUrl,manualPayload,200,'PUT');
+  assert.equal(manualSaved.result.good,8);assert.equal(manualSaved.result.cost,200);assert.equal(manualSaved.result.price,250);
+  await request(priceUrl,manualPayload,409,'PUT');
+  const manualPanel=(await request('admin/pricing?panel=1')).rows.find(p=>p.id===product.id);
+  assert.equal(manualPanel.costBasis,'manual-batch');assert.equal(manualPanel.internal,250);
+  assert.equal(manualPanel.visible,null);assert.equal(manualPanel.result.margin,20);
+  // Galeria sintética só no registro descartável criado acima.
+  await pool.query("UPDATE ad_products SET gallery=(SELECT gallery FROM ad_products WHERE code='PD01') WHERE id=$1",[product.id]);
+  const galleryUrl='admin/gallery?id='+product.id;
+  const gallery=await request(galleryUrl);
+  const published=await request(galleryUrl,{action:'publish',gallery:gallery.gallery,showPrice:true,price:gallery.price,revision:gallery.revision},200,'PUT');
+  assert.equal(Number(published.visible_price),250);
+  const internalUpdate=await request(priceUrl,{inputs:{...manual,price:'3'},revision:published.revision,version:1},200,'PUT');
+  assert.equal(internalUpdate.result.price,300);
+  const separated=await request(galleryUrl);
+  assert.equal(Number(separated.price),300);assert.equal(Number(separated.visible_price),250);
+  await request(galleryUrl,{action:'publish',gallery:separated.gallery,showPrice:true,price:'250',revision:separated.revision},409,'PUT');
+  await request(galleryUrl,{action:'hide',gallery:separated.gallery,revision:separated.revision},200,'PUT');
+  console.log('MOD03 OK — custo manual, histórico, revisão concorrente, preço interno separado da vitrine e publicação explícita.');
   const recipe={id:randomUUID(),action:'ficha',item:product.id,quantity:'2',version:0,revision:'0',extra:100,
     inputs:[{item:material.id,quantity:'0,5',cost:325}]};
   await call('estoque',recipe);
@@ -72,7 +97,7 @@ try{
   const pricing=await request(url);
   const inputs={...pricing.live.source,price:'4',fixed:'0',margin:'40',tax:'0',payment:'0',commission:'0'};
   const save=(version,status)=>request(url,{inputs,revision:pricing.product.revision,version},status,'PUT');
-  assert.equal((await save(0,200)).result.cost,156.25);
+  assert.equal((await save(2,200)).result.cost,156.25);
   await pool.query("UPDATE ad_products SET published=true,storefront=ad_public_product(ad_products)||jsonb_build_object('price',350) WHERE id=$1",[product.id]);
   assert.equal((await panel()).alert,true);
   await call('fornecedores',{...entry,...supplier,revision:2,active:true});
@@ -84,7 +109,7 @@ try{
   assert.equal(updated.internal,400);
   assert.equal(updated.visible,350);
   assert.ok(updated.alert&&updated.drop>0);
-  await save(1,409);
+  await save(3,409);
   const pending=(await call('financeiro')).entries.find(e=>e.source==='purchase'&&e.description.includes(name)&&e.amount===-1800);
   assert.equal(pending.paid_at,null);
   await call('financeiro',{action:'settle',id:pending.id,method:'pix'});
