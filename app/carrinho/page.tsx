@@ -9,11 +9,11 @@ const fields={zip:'CEP',street:'Rua ou avenida',number:'Número',extra:'Compleme
 const blank:Address={street:'',number:'',extra:'',district:'',city:'',state:'',zip:''};
 type Info={profile:Customer;revision:number};
 export default function Page(){
-  const {user,ready}=useAccount();
+  const {user,ready,checkout}=useAccount();
   return <main className="shop">
     <nav><a href="/">← Loja</a><a href="/conta">Minha conta</a><a href="/pedidos">Meus pedidos</a></nav>
     <span className="eyebrow">ARTDECOR 3D / LOJA</span><h1>Carrinho</h1>
-    {!ready?'Verificando sessão…':user?<Checkout key={user.id}/>:<CartButton/>}
+    {!ready?'Verificando sessão…':!checkout?<><p className="shop-test">Compras online em preparação. Nenhum pedido pode ser finalizado nesta etapa.</p><a className="secondary" href="/studio">Calcular materiais no Studio</a></>:user?<Checkout key={user.id}/>:<CartButton/>}
   </main>;
 }
 function Checkout(){

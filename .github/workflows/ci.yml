@@ -22,12 +22,12 @@ jobs:
 
   integration:
     name: Integração PostgreSQL (${{ matrix.suite }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.suite == 'public' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite: [integration, shop, management]
+        suite: [integration, shop, management, public]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       INTEGRATION_SUITE: ${{ matrix.suite }}
@@ -40,6 +40,14 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: npm ci
+      - name: Chromium para verificação do módulo 02
+        if: matrix.suite == 'public'
+        run: |
+          mkdir -p "$RUNNER_TEMP/artdecor-browser"
+          npm install --prefix "$RUNNER_TEMP/artdecor-browser" --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+          node "$RUNNER_TEMP/artdecor-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          test ! -e node_modules/playwright
+          ln -s "$RUNNER_TEMP/artdecor-browser/node_modules/playwright" node_modules/playwright
       - name: PostgreSQL descartável, migrações e teste HTTP
         shell: bash
         run: |
@@ -48,12 +56,12 @@ jobs:
           # Nunca usar um runner próprio, daemon remoto ou credencial de produção.
           [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
           case "$INTEGRATION_SUITE" in
-            integration|shop|management) ;;
+            integration|shop|management|public) ;;
             *) exit 1 ;;
           esac
           [[ ! -e .env.local && ! -L .env.local ]]
           [[ ! -e .env.db-admin && ! -L .env.db-admin ]]
-          unset DATABASE_URL DATABASE_URL_FILE ADMIN_DATABASE_URL POSTGRES_PASSWORD DATABASE_APP_PASSWORD APP_ORIGIN ALLOW_REGISTRATION
+          unset DATABASE_URL DATABASE_URL_FILE ADMIN_DATABASE_URL POSTGRES_PASSWORD DATABASE_APP_PASSWORD APP_ORIGIN ALLOW_REGISTRATION ALLOW_CHECKOUT
           tmp=$(mktemp -d)
           db_name="artdecor-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$INTEGRATION_SUITE"
           db_id=''
@@ -90,7 +98,9 @@ jobs:
           echo "::add-mask::$owner"
           echo "::add-mask::$app"
           printf 'POSTGRES_DB=artdecor3d_dev\nPOSTGRES_USER=artdecor_owner\nPOSTGRES_PASSWORD=%s\n' "$owner" > "$tmp/postgres.env"
-          printf 'APP_ORIGIN=http://localhost:3000\nALLOW_REGISTRATION=true\nDATABASE_URL=postgresql://artdecor_app:%s@127.0.0.1:55432/artdecor3d_dev\n' "$app" > .env.local
+          flag=true
+          if [[ "$INTEGRATION_SUITE" == public ]]; then flag=false; fi
+          printf 'APP_ORIGIN=http://localhost:3000\nALLOW_REGISTRATION=%s\nALLOW_CHECKOUT=%s\nDATABASE_URL=postgresql://artdecor_app:%s@127.0.0.1:55432/artdecor3d_dev\n' "$flag" "$flag" "$app" > .env.local
           printf 'POSTGRES_PASSWORD=%s\nDATABASE_APP_PASSWORD=%s\nADMIN_DATABASE_URL=postgresql://artdecor_owner:%s@127.0.0.1:55432/artdecor3d_dev\n' "$owner" "$app" "$owner" > .env.db-admin
           unset owner app
 
@@ -124,8 +134,12 @@ jobs:
           done
           [[ "$ready" == true ]] || { echo 'Aplicação local não ficou pronta.'; exit 1; }
           curl --noproxy '*' --fail --silent --max-time 5 http://127.0.0.1:3000/api/account/me |
-            node -e 'let s=""; process.stdin.on("data",d=>s+=d); process.stdin.on("end",()=>{const x=JSON.parse(s);if(x.user!==null||x.registration!==true)process.exit(1)})'
-          timeout 5m npm run "test:$INTEGRATION_SUITE"
+            node -e 'let s=""; process.stdin.on("data",d=>s+=d); process.stdin.on("end",()=>{const x=JSON.parse(s),flag=process.argv[1]==="true";if(x.user!==null||x.registration!==flag||x.checkout!==flag)process.exit(1)})' "$flag"
+          if [[ "$INTEGRATION_SUITE" == public ]]; then
+            timeout 5m node --env-file=.env.local --env-file=.env.db-admin scripts/public-integration.mjs
+          else
+            timeout 5m npm run "test:$INTEGRATION_SUITE"
+          fi
           echo "SUÍTE $INTEGRATION_SUITE APROVADA"
 
   image-security:
