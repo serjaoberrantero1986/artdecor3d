@@ -13,6 +13,8 @@ O responsável cancela definitivamente a preparação de versão local para seu 
 
 ### Ordem de implantação aprovada
 
+**Atualização de execução (22/12/2026, Módulo 03):** ordens 01 a 03 concluídas no escopo de implantação. Revisão ab8eedb0d1d993d07b006f725312f424bd65d3bc, PRs #14 e #15 integrados, CI #93 7/7, publicação ARM64 #8 aprovada na segunda tentativa; Termius confirmou digest, serviços, vitrine e administração, APIs administrativas protegidas, cadastro/checkout desativados, noindex, backups com resultado de sucesso e timer ativo. H01 real não encerrada. Próxima ordem 04, aguardando autorização. Evidências, riscos residuais e limites no checkpoint de continuidade.
+
 **Atualização de execução (22/12/2026):** ordens 01 (PUB-01) e 02 concluídas. Módulo 02 implantado e confirmado pelo Termius: revisão 42f516f166daf487d3ec56898fd527ffafe43d27, PRs #12 e #13 integrados, CI #86 7/7, Studio público HTTP 200, administração HTTP 401 sem sessão, checkout/cadastro desativados, backups com resultado de sucesso e timer ativo. Próxima ordem 03, aguardando autorização do responsável. Evidências e limites no checkpoint de continuidade. A avaliação do usuário e homologação extensa não se confundem com implantação concluída.
 
 | Ordem | Entrega | Relação com checklist original |
