@@ -1,0 +1,5 @@
+# ArtDecor 3D — Auditoria técnica e checklist original
+
+A auditoria integral, com análise por domínio, matriz Q01–Q05, C01–C05, S01–S03, H01–H03, F01–F03, L01–L03 e R01, cenários de homologação, governança e critérios de lançamento, está preservada na [branch de continuidade](https://github.com/serjaoberrantero1986/artdecor3d/blob/test/q05-2-laboratorio-v0.8.6/docs/auditoria-tecnica-funcional-roadmap.md). [Snapshot de referência após M03](https://github.com/serjaoberrantero1986/artdecor3d/blob/e00a0582f0dbb7888e526e225d5f220a9cefed8e/docs/auditoria-tecnica-funcional-roadmap.md).
+
+Leia a seção **Diretriz vigente aprovada — 22/12/2026**: desenvolvimento contínuo no site definitivo, 12 módulos e Q05 adiada para o final. Se houver conflito com seções históricas de preview/instalação local, prevalece a diretriz atual. Consulte [PLANO-EXECUCAO.md](PLANO-EXECUCAO.md) para execução e [CONTINUIDADE-PROJETO.md](CONTINUIDADE-PROJETO.md) para o ponto atual. Não reduzir ou reordenar os critérios originais sem aprovação. Este arquivo é um índice, não cópia integral da auditoria.

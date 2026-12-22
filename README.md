@@ -1,3 +1,15 @@
+# ArtDecor 3D — Início e continuidade
+
+Site definitivo: https://artdecor.educapro.site.
+
+**Para retomar o projeto em qualquer computador ou agente, leia primeiro [AGENTS.md](AGENTS.md), [Plano de execução](docs/PLANO-EXECUCAO.md) e [Ponto de retomada](docs/CONTINUIDADE-PROJETO.md).** A [auditoria e checklist original](docs/auditoria-tecnica-funcional-roadmap.md) complementam o plano.
+
+A branch main contém uma base histórica de código. O desenvolvimento atual ocorre em `deploy/oracle-v0.8.6`; a produção é promovida exclusivamente por manifesto revision/digest em `deploy/oracle-approved`. Não execute as instruções antigas de instalação abaixo nem faça deploy da main. O titular decidiu continuar no site em produção, com testes isolados, aprovação por etapa e Q05 na homologação final. Não ativar vendas, cadastro ou indexação sem aceite específico.
+
+---
+
+## Histórico — instruções anteriores, não vigentes para produção
+
 # ArtDecor 3D — v0.5.0 (fundação de contas e persistência)
 
 Prévia local, ainda não pronta para clientes reais. Leia `docs/persistencia-v0.5.md`. Preserva a v0.4 aprovada. Nenhuma venda, cobrança ou reserva de estoque é criada.
