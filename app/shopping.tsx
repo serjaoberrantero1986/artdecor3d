@@ -7,6 +7,8 @@ import {money,type Cart} from '../lib/shop';
 const Shopping=createContext({count:0,open:(_cart?:Cart)=>{},contact:(_text?:string)=>{}});
 export function CartButton({onOpen}:{onOpen?:()=>void}){
   const {count,open}=useContext(Shopping);
+  const {checkout}=useAccount();
+  if(!checkout)return null;
   return <button className="nav-cart basket-link" onClick={()=>{onOpen?.();open()}}>Carrinho <span>{count}</span></button>;
 }
 export function Contact({message}:{message:string}){
@@ -15,19 +17,21 @@ export function Contact({message}:{message:string}){
 }
 export function Add({code,quantity,price}:{code:string;quantity:number;price:number}){
   const {open}=useContext(Shopping);
+  const {checkout}=useAccount();
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function add(){
     setBusy(true);setError('');
     try{open(await api<Cart>('/api/shop/add','POST',{items:{[code]:quantity},prices:{[code]:price}}));}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
+  if(!checkout)return <p className="fineprint">Compras online em preparação.</p>;
   return <div className="shop-buy"><button className="primary" disabled={busy} onClick={add}>
     {busy?'Adicionando…':'Adicionar ao carrinho'}</button>{error&&<p role="alert">{error}</p>}</div>;
 }
 
 export default function ShoppingProvider({children}:{children:React.ReactNode}){
   const path=usePathname();
-  const {user,ready}=useAccount();
+  const {user,ready,checkout}=useAccount();
   const [cart,setCart]=useState<Cart>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [message,setMessage]=useState('');
   const drawer=useRef<HTMLDialogElement>(null),support=useRef<HTMLDialogElement>(null);
@@ -41,8 +45,9 @@ export default function ShoppingProvider({children}:{children:React.ReactNode}){
       if(key===generation.current)setCart(next);
     }catch(e){if(key===generation.current)setError((e as Error).message);}
   }
-  useEffect(()=>{if(ready&&!admin){setCart(undefined);void refresh();}},[ready,user?.id,admin,path]);
+  useEffect(()=>{if(ready&&checkout&&!admin){setCart(undefined);void refresh();}else{generation.current++;setCart(undefined);drawer.current?.close();}},[ready,checkout,user?.id,admin,path]);
   function open(next?:Cart){
+    if(!checkout)return;
     if(next){generation.current++;setCart(next);setError('');}else void refresh();
     drawer.current?.showModal();
   }
@@ -75,7 +80,7 @@ export default function ShoppingProvider({children}:{children:React.ReactNode}){
       <small>Você revisa e envia a mensagem no WhatsApp para (15) 99778-1470.</small>
       <a className="primary" href={message.trim()?'https://wa.me/5515997781470?text='+encodeURIComponent(message.trim()):undefined} target="_blank" rel="noreferrer">Continuar no WhatsApp ↗</a>
     </dialog>
-    <dialog className="basket-drawer" ref={drawer} aria-label="Seu carrinho">
+    {checkout&&<dialog className="basket-drawer" ref={drawer} aria-label="Seu carrinho">
       <div className="drawer-title"><h2>Seu carrinho</h2><button aria-label="Fechar carrinho" onClick={()=>drawer.current?.close()}>×</button></div>
       {error&&<p role="alert">{error} <button className="text-button" onClick={refresh}>Atualizar</button></p>}
       {!cart&&!error&&<p>Carregando…</p>}
@@ -95,6 +100,6 @@ export default function ShoppingProvider({children}:{children:React.ReactNode}){
         <button className="text-button" onClick={()=>contact('Olá! Tenho dúvidas sobre meu carrinho.\n'+cart.items.map(i=>i.quantity+' × '+i.name+' ('+i.code+')').join('\n'))}>Consultar pelo WhatsApp</button>
       </>}
       <button className="secondary" onClick={()=>drawer.current?.close()}>Continuar comprando</button>
-    </dialog></>}
+    </dialog>}</>}
   </Shopping.Provider>;
 }

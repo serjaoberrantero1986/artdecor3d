@@ -68,6 +68,7 @@ export function GET(req,{params}){
 export function POST(req,{params}){
   return handle(async()=>{
     const {action}=await params;
+    if(['add','cart','profile','checkout'].includes(action)&&process.env.ALLOW_CHECKOUT!=='true')throw new HttpError(403,'Compras online em preparação.');
     const u=['add','cart'].includes(action)?await session():await requireUser();
     const data=await body(req,32768);
     check(data&&typeof data==='object');

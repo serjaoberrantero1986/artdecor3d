@@ -7,12 +7,14 @@ import {money} from '../lib/shop';
 import {Models,Drawing,Scene,Field,palette} from './visualizer';
 import Buy from './buy';
 import {Contact} from './shopping';
+import {useAccount} from './account-context';
 
 function blank(code:string,id:string):Surface{
   return {code,id,name:'',width:'',height:'',deduction:'0',mode:'direct',reserve:10,color:'#f5f2eb',openings:[]};
 }
 const uid=()=>crypto.randomUUID();
 export default function Calculator({product:p}:{product:Product}){
+  const {checkout}=useAccount();
   const [walls,setWalls]=useState([blank(p.id,'first')]);
   const [manual,setManual]=useState(false),[pieces,setPieces]=useState('1');
   const results=walls.map(surface=>{
@@ -38,8 +40,8 @@ export default function Calculator({product:p}:{product:Product}){
     </>}
     <div className="calc-end">
       <div aria-live="polite">{valid?<><strong>{count} {count===1?'peça':'peças'}</strong>
-        <p>{p.price?money(p.price*count)+' em produtos':'Preço sob consulta'}</p></>:<p>{manual?'Informe um número inteiro de peças.':'Preencha as medidas para calcular.'}</p>}</div>
-      {p.price?(valid?<Buy products={[p]} counts={{[p.id]:count}}/>:<button className="primary" disabled>Adicionar ao carrinho</button>):
+        <p>{p.price?Number.isSafeInteger(p.price*count)?money(p.price*count)+' em produtos (estimativa)':'Preço sob consulta':'Preço sob consulta'}</p></>:<p>{manual?'Informe um número inteiro de peças.':'Preencha as medidas para calcular.'}</p>}</div>
+      {!checkout?<p className="fineprint">Compras online em preparação. Esta é uma estimativa de materiais.</p>:p.price?(valid?<Buy products={[p]} counts={{[p.id]:count}}/>:<button className="primary" disabled>Adicionar ao carrinho</button>):
         <Contact message={'Olá! Gostaria de consultar o preço de '+(valid?count+' peças de ':'')+p.name+' ('+p.id+').'} />}
     </div>
   </section></Models.Provider>;
