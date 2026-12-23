@@ -1,5 +1,7 @@
 # ArtDecor 3D — Auditoria técnica e funcional e roadmap até v1.0.0
 
+**Checkpoint vigente (23/12/2026):** M01–05 concluídos tecnicamente; M06 parcial, migração 013 real concluída, M05 preservado, CD corrigido validado em diagnóstico, commit c769927d0de05a7f9b0ead00b621b29b9f5b78f4 e CI #143 7/7 aprovados. Instalação definitiva do CD e reativação do timer pendentes; PR #21/promoção M06 bloqueados, M07 não autorizado, Q05 extensa adiada para M11. Conferir logs e estado vivo antes de instalar. Regra do titular: atualizar cronograma, checklist, continuidade main e histórico após cada commit de desenvolvimento, sem novo pedido, preservando histórico. Ver [checkpoint detalhado](CONTINUIDADE-PROJETO.md).
+
 ## Diretriz vigente aprovada — 22/12/2026: desenvolvimento contínuo em produção
 
 O responsável cancela definitivamente a preparação de versão local para seu uso e aprova o site público em https://artdecor.educapro.site, sem senha de entrada da vitrine, como primeira prioridade, antes da divulgação comercial. Autoriza registrar o planejamento, preparar e implantar módulos concluídos progressivamente, mediante validações essenciais e possibilidade de reversão. Preservar autenticação administrativa, HTTPS, dados, backups e todos os demais serviços. Não autoriza contratação, exclusão de dados ou alterações nos outros serviços. Esta decisão substitui a sequência de liberação local/convidados da revisão H00 abaixo, que permanece como histórico e evidência; não elimina requisitos funcionais nem o checklist R01.
