@@ -6,12 +6,13 @@ import {money} from '../../../lib/shop';
 import {payments,parseAmount} from '../../../lib/pos.mjs';
 import './finance.css';
 
-type Entry={id:string;order_id?:string;source:string;category:string;description:string;amount:number;due:string|null;
+type Entry={id:string;order_id?:string;advance?:boolean;planned?:boolean;reconciliation?:string;reference?:string;reason?:string;source:string;category:string;description:string;amount:number;due:string|null;
   paid_at:string|null;voided_at:string|null;method:keyof typeof payments;responsible:string;paid_name:string};
 type Month={month:string;income:number;outgoing:number;revenue:number;costs:number;missing:number;expenses:number;other:number;balance:number};
 type Drawer={id:string;opener:string;opened_at:string;opening:number;expected:number};
 type Closed=Drawer&{closer:string;closed_at:string;counted:number;note:string};
-type Data={months:Month[];entries:Entry[];drawer:Drawer|null;closed:Closed[];commercialEnabled:boolean;reconciliation:{legacy:number;divergent:number;excessive:number}};
+type OrderAccount={id:string;status:string;total:number;received:number;returned:boolean;linked:boolean;installments:{due:string;amount:number;paid:number;remaining:number}[]};
+type Data={orderAccounts:OrderAccount[];months:Month[];entries:Entry[];drawer:Drawer|null;closed:Closed[];commercialEnabled:boolean;reconciliation:{legacy:number;divergent:number;excessive:number}};
 const url='/api/admin/management/financeiro';
 const date=(s:string)=>new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const monthLabel=(m:string)=>m.split('-').reverse().join('/');
@@ -46,10 +47,12 @@ export default function Finance(){
     e.preventDefault();
     const fields=Object.fromEntries(new FormData(e.currentTarget));
     if(action==='settle'&&!confirm('Confirmar que o valor de '+money(Math.abs(editing!.amount))+' já foi pago ou recebido?'))return;
+    if(action==='order_refund'&&!confirm('Confirma que o reembolso já foi realizado? O sistema não movimentará dinheiro.'))return;
     if(action==='order_receive'&&!confirm('Confirmar que '+money(parseAmount(String(fields.amount)))+' foi efetivamente recebido? Nenhuma cobrança será processada.'))return;
     if(action==='close'&&!confirm('Encerrar a conferência deste caixa?'))return;
-    void save({...fields,action,id,...(action==='order_receive'?{order:editing!.id}:{}),expected:data?.drawer?.expected});
+    void save({...fields,action,id,...(['order_receive','order_refund'].includes(action)?{order:editing!.id}:{}),expected:data?.drawer?.expected});
   }
+  const orderEntry=editing?.source==='order'||editing?.source==='order_refund_due';
   const pending=data?.entries.filter(e=>!e.paid_at&&!e.voided_at)??[];
   const m=data?.months.at(-1),drawer=data?.drawer;
   const overdue=(e:Entry)=>!!e.due&&e.due<today();
@@ -89,7 +92,7 @@ export default function Finance(){
           <article key={category}><div>{category}</div><b>{money(value)}</b></article>)}
       </details>}
       <h2>Resultado estimado · {monthLabel(month)}</h2>
-      <article><div>Vendas do PDV e pedidos concluídos, menos cancelamentos do PDV</div><b>{money(m.revenue)}</b></article>
+      <article><div>Vendas e pedidos concluídos, menos cancelamentos e devoluções</div><b>{money(m.revenue)}</b></article>
       <article><div>Custos e taxas estimados das vendas</div><b>{m.missing?'Incompletos':money(m.costs)}</b></article>
       <article><div>Outras receitas recebidas</div><b>{money(m.other)}</b></article>
       <article><div>Despesas manuais pagas</div><b>{money(m.expenses)}</b></article>
@@ -97,7 +100,19 @@ export default function Finance(){
       <p>As vendas usam os custos previstos e as taxas da precificação na data do registro. O cancelamento reverte o resultado. Compras afetam o caixa quando pagas. Evite repetir em despesas valores já incluídos na precificação.</p>
       <h2>Conferência de pedidos</h2>
       <p>Pedidos concluídos anteriores sem vínculo: {data.reconciliation.legacy} · Divergentes: {data.reconciliation.divergent} · Recebimentos acima do total: {data.reconciliation.excessive}.</p>
-      <p>Pedidos antigos exigem revisão individual; não são lançados novamente. Receita do pedido é reconhecida na conclusão; somente recebimentos registrados entram no caixa.</p>
+      <p>Pedidos antigos exigem revisão individual; não são lançados novamente. Receita do pedido é reconhecida na conclusão; adiantamentos entram no caixa, sem antecipar receita. Devolução integral reverte o resultado; reembolso só entra no caixa quando registrado.</p>
+      <details><summary>Pedidos, adiantamentos e parcelas</summary>
+        {data.orderAccounts.map(o=><article key={o.id}><div><h2><a href={'/admin/pedidos#'+o.id}>Pedido #{o.id.slice(0,8)}</a></h2>
+          <p>{o.returned?'Devolvido':o.status==='cancelled'?'Cancelado':o.status==='completed'?'Concluído':'Em andamento'} · Total {money(o.total)} · Recebido líquido {money(o.received)}</p>
+          {o.installments.map(i=><p key={i.due}>{i.due.split('-').reverse().join('/')} · {money(i.amount)} · Pago {money(i.paid)} · Saldo {money(i.remaining)}</p>)}
+          {!o.returned&&o.status!=='cancelled'&&!o.installments.length&&<button disabled={busy||!data.commercialEnabled} className="secondary" onClick={()=>{
+            const count=prompt('Número de parcelas (1 a 24)');if(count===null)return;
+            const first=prompt('Primeiro vencimento (AAAA-MM-DD)',today());if(!first)return;
+            if(confirm('Registrar plano de parcelas, sem cobrança automática?'))void save({action:'order_plan',id:o.id,count:Number(count),first});
+          }}>Programar parcelas</button>}
+          {o.received>0&&<button disabled={busy||!data.commercialEnabled} className="secondary" onClick={()=>{edit({id:o.id,order_id:o.id,source:'order_refund_due',category:'Pedidos',description:'Reembolso pedido #'+o.id.slice(0,8),amount:-o.received,due:null,paid_at:null,voided_at:null,method:'pix',responsible:'',paid_name:''});go(1);}}>Registrar reembolso efetivo</button>}
+        </div></article>)}
+      </details>
       {pending.some(overdue)&&<p className="mg-note">Contas vencidas · {pending.filter(overdue).length}</p>}
       <button className="secondary" onClick={()=>go(1)}>Ver contas em aberto ({pending.length})</button>
     </>:tab===3?<>
@@ -137,13 +152,13 @@ export default function Finance(){
           <button className="primary">Salvar conta</button><button type="button" className="text-button" onClick={reset}>Voltar</button>
         </fieldset></form>}
         {editing&&<><h2>{editing.description} · {money(Math.abs(editing.amount))}</h2>
-          {editing.source==='order'&&!data.commercialEnabled&&<p>Recebimentos de pedidos bloqueados até liberação comercial.</p>}
-          <form onSubmit={e=>submit(e,editing.source==='order'?'order_due':'due',editing.id)}><fieldset disabled={busy||(editing.source==='order'&&!data.commercialEnabled)}>
+          {orderEntry&&!data.commercialEnabled&&<p>Recebimentos de pedidos bloqueados até liberação comercial.</p>}
+          {editing.source!=='order_refund_due'&&!editing.advance&&!editing.planned&&<form onSubmit={e=>submit(e,editing.source==='order'?'order_due':'due',editing.id)}><fieldset disabled={busy||(orderEntry&&!data.commercialEnabled)}>
             <label>Vencimento<input type="date" name="due" required defaultValue={editing.due??today()}/></label>
             <button className="secondary">Salvar vencimento</button>
-          </fieldset></form>
-          <form onSubmit={e=>submit(e,editing.source==='order'?'order_receive':'settle',editing.source==='order'?token:editing.id)}><fieldset disabled={busy||(editing.source==='order'&&!data.commercialEnabled)}>
-            {editing.source==='order'&&<><label>Valor recebido (R$)<input name="amount" inputMode="decimal" required defaultValue={(editing.amount/100).toFixed(2)}/></label><label>Referência da conferência (opcional)<input name="reference" maxLength={120}/></label><p>É possível registrar parte do saldo. Confirme somente valor efetivamente recebido.</p></>}
+          </fieldset></form>}
+          <form onSubmit={e=>submit(e,editing.source==='order_refund_due'?'order_refund':editing.source==='order'?'order_receive':'settle',orderEntry?token:editing.id)}><fieldset disabled={busy||(orderEntry&&!data.commercialEnabled)}>
+            {orderEntry&&<><label>{editing.source==='order_refund_due'?'Valor reembolsado':'Valor recebido'} (R$)<input name="amount" inputMode="decimal" required defaultValue={(Math.abs(editing.amount)/100).toFixed(2)}/></label><label>Referência da conferência (opcional)<input name="reference" maxLength={120}/></label>{editing.source==='order_refund_due'&&<label>Motivo do reembolso<input name="reason" required maxLength={200}/></label>}<p>Confirme somente valor efetivamente movimentado. O histórico original será preservado.</p></>}
             <label>Forma de pagamento<select required name="method" defaultValue=""><option value="">Selecione</option>
               {Object.entries(payments).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <button className="primary">{editing.amount>0?'Confirmar recebimento':'Confirmar pagamento'}</button>
@@ -164,7 +179,8 @@ export default function Finance(){
           <h2>{e.description}</h2>{e.order_id&&<a href={'/admin/pedidos#'+e.order_id}>Consultar pedido</a>}
           <p>{e.voided_at?'Cancelada · '+date(e.voided_at):e.paid_at?date(e.paid_at)+' · '+payments[e.method]+' · '+e.paid_name:
             e.due?(overdue(e)?'Vencida · ':'Vencimento · ')+e.due.split('-').reverse().join('/'):'Sem vencimento definido'}</p>
-        </div><b>{money(e.amount)}</b>{tab===1&&<button className="secondary" onClick={()=>{edit(e);notice('');window.scrollTo(0,0)}}>Conferir</button>}</article>)}
+        {e.reason&&<p>Motivo: {e.reason}</p>}{e.reconciliation&&<p>Conferido · {e.reconciliation}</p>}
+        </div><b>{money(e.amount)}</b>{tab===2&&['order_receipt','order_refund'].includes(e.source)&&!e.reconciliation&&<button className="secondary" disabled={busy||!data.commercialEnabled} onClick={()=>{const reference=prompt('Referência do comprovante conferido');if(!reference)return;const amount=prompt('Valor confirmado no comprovante (R$)',(Math.abs(e.amount)/100).toFixed(2));if(amount===null)return;const cents=parseAmount(amount);if(cents<=0)return notice('Valor inválido.');if(confirm('Confirmar conferência do valor e forma de pagamento '+payments[e.method]+'?'))void save({action:'order_reconcile',id:e.id,reference,amountCents:Math.sign(e.amount)*cents,method:e.method});}}>Conferir comprovante</button>}{tab===1&&<button className="secondary" onClick={()=>{edit(e);notice('');window.scrollTo(0,0)}}>Conferir</button>}</article>)}
       </>}
     </>}
   </section></main>;

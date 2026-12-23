@@ -45,13 +45,16 @@ def spec():
             'traefik.http.routers.artdecor-preview.tls':'true',
             'traefik.http.routers.artdecor-preview.middlewares':'artdecor-preview-headers,artdecor-preview-auth',
             'traefik.http.middlewares.artdecor-preview-auth.basicauth.users':'preview:$2synthetic'}
+    if CASE.startswith('m06_'):
+        labels['traefik.http.routers.artdecor-preview.middlewares']='artdecor-preview-headers'
+        labels['traefik.http.middlewares.artdecor-preview-headers.headers.customresponseheaders.X-Robots-Tag']='bad' if CASE=='m06_noindex' else 'noindex, nofollow, noarchive'
     if CASE=='guard': labels['traefik.enable']='false'
     if CASE=='guard_after' and live()==NEW: labels['traefik.enable']='false'
     networks=[{'Target':'internal-fixture'},{'Target':'proxy-fixture'}]
     if CASE=='network': networks.append({'Target':'unexpected'})
     return [{'Spec':{'Name':'artdecor3d_app','Labels':labels,'Mode':{'Replicated':{'Replicas':1}},
         'TaskTemplate':{'Networks':networks,'ContainerSpec':{'Image':live(),
-        'Env':['ALLOW_REGISTRATION=false','APP_ORIGIN=https://artdecor.educapro.site','DATABASE_URL_FILE=/run/secrets/database_url'],
+        'Env':['ALLOW_REGISTRATION=false','APP_ORIGIN=https://artdecor.educapro.site','DATABASE_URL_FILE=/run/secrets/database_url']+(['ALLOW_CHECKOUT=true'] if CASE=='m06_checkout' else []),
         'Secrets':[{'SecretName':'artdecor3d_app_database_url','File':{'Name':'database_url'}}]}}},'Endpoint':{}}]
 if cmd=='sleep':
     if len(a)!=1: unexpected()
@@ -68,13 +71,13 @@ if cmd=='curl':
     if p.netloc=='artdecor.educapro.site':
         if p.path!='/': unexpected()
         log('https-probe')
-        out(200 if CASE=='https_fail' and live()==NEW else 401)
+        out(200 if CASE.startswith('m06_') or (CASE=='https_fail' and live()==NEW) else 401)
     if p.netloc!='api.github.com' or not p.path.startswith('/repos/serjaoberrantero1986/artdecor3d/'): unexpected()
     q=parse_qs(p.query)
     if p.path.endswith('/contents/deploy/oracle-release.json'):
         log('manifest')
         d={'revision':REV,'digest':NEW.split('@')[1]}
-        if CASE=='same': d['digest']=OLD.split('@')[1]
+        if CASE in ('same','m06_same12','m06_same13'): d['digest']=OLD.split('@')[1]
         if CASE=='manifest': d['unexpected']=True
         if CASE=='bad_digest': d['digest']='sha256:invalid'
         raw=json.dumps(d).encode()
@@ -85,9 +88,9 @@ if cmd=='curl':
         j({'workflow_runs':[] if CASE=='ci' else [{'head_sha':REV,'conclusion':'success','head_branch':'deploy/oracle-v0.8.6'}]})
     if p.path.endswith('/contents/db'):
         log('schema')
-        j([{'type':'file','path':f'db/{i:03d}.sql','sha':('2' if CASE=='schema' and q.get('ref')==[REV] else '1')*40} for i in range(1,13)])
+        j([{'type':'file','path':f'db/{i:03d}.sql','sha':('2' if CASE in ('schema','m06_schema') and q.get('ref')==[REV] else '1')*40} for i in range(1,14 if CASE.startswith('m06_') and q.get('ref') in ([REV],['f'*40]) else 13)])
     if p.path.endswith('/contents/scripts/migrate.mjs'):
-        j({'type':'file','path':'scripts/migrate.mjs','sha':('4' if CASE=='migrator' and q.get('ref')==[REV] else '3')*40})
+        j({'type':'file','path':'scripts/migrate.mjs','sha':('4' if CASE in ('migrator','m06_migrator') and q.get('ref')==[REV] else '3')*40})
     unexpected()
 if cmd=='docker':
     if a[:2]==['service','inspect']:
@@ -105,7 +108,7 @@ if cmd=='docker':
         if a[1]!=CID: unexpected()
         if 'Mounts' in fmt(): out('wrong-volume' if CASE=='volume' else 'artdecor3d_pgdata')
         if fmt()=='{{.Image}}': out('image-'+live().split(':')[-1])
-        if 'Health.Status' in fmt(): out('unhealthy' if (CASE=='old_unhealthy' and live()==OLD) or (CASE in ('probe_fail','rollback_fail') and live()==NEW) else 'healthy')
+        if 'Health.Status' in fmt(): out('unhealthy' if (CASE=='old_unhealthy' and live()==OLD) or (CASE in ('probe_fail','rollback_fail','m06_probe_fail') and live()==NEW) else 'healthy')
         unexpected()
     if a[:2]==['image','inspect']:
         if a[2]=='postgres:17.12-bookworm' and len(a)==3:
@@ -150,6 +153,10 @@ if cmd=='docker':
         out(RESTORE)
     if a[0]=='exec':
         args=a[1:]
+        if CASE.startswith('m06_') and args[:2]==['-i','-e'] and args[2].startswith('PGOPTIONS='):
+            if args[3]!=CID or args[4]!='psql' or 'ARTDECOR_M06_STATE' not in sys.stdin.read(): unexpected()
+            log('schema-state')
+            out('invalid' if CASE=='m06_invalid' else '12' if CASE in ('m06_12','m06_same12') else '13')
         if args[0]=='-i': args=args[1:]
         cid,operation,*opts=args
         if cid==CID:
