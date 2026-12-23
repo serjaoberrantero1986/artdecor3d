@@ -60,6 +60,7 @@ try{
       assert.equal((await context.request.post('/api/shop/add',opts)).status(),403);
       assert.equal((await context.request.post('/api/admin/management/financeiro',{headers:{origin},data:{action:'order_receive',id:randomUUID(),order:randomUUID(),amount:'1',method:'pix'}})).status(),403);
       assert.equal((await context.request.post('/api/admin/management/pdv',{headers:{origin},data:{action:'sell',id:randomUUID()}})).status(),403);
+      for(const action of ['order_refund','order_plan','order_reconcile'])assert.equal((await context.request.post('/api/admin/management/financeiro',{headers:{origin},data:{action,id:randomUUID(),order:randomUUID(),amount:'1',method:'pix'}})).status(),403);
       await page.goto('/studio');
       await page.locator('#studio-app[aria-busy="false"]').waitFor();
       assert.equal(await page.locator('.cloud-panel').count(),0);

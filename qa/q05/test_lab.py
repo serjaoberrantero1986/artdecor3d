@@ -1,6 +1,7 @@
 import sys
 """Q05.1: scripts operacionais originais, dependências simuladas e recuperação sintética real."""
 import fcntl
+import importlib.util
 import hashlib
 import os
 from pathlib import Path
@@ -52,6 +53,10 @@ def fixture_backup(name=None):
     for n in FILES:(p/n).write_text('synthetic '+n+'\n')
     checksums(p)
     return p
+def load_m06():
+    spec=importlib.util.spec_from_file_location('m06',LAB/'deploy/oracle-m06-prepare.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+
 def events():
     return (F/'events').read_text().splitlines()
 class ScriptTests(unittest.TestCase):
@@ -123,6 +128,42 @@ class ScriptTests(unittest.TestCase):
                     self.assertFalse((S/'pending').exists())
                     self.assertEqual((F/'live').read_text().strip(),OLD)
                     self.assertEqual('update-old' in events(),case!='native_rollback')
+    def test_m06_cd_schema_and_rollback(self):
+        helper=load_m06()
+        original=(LAB/'deploy/oracle-cd.sh').read_text()
+        pub01=helper.expected_pub01(original)
+        print('MOD06 PUB01 SHA256 ESPERADO: '+hashlib.sha256(pub01.encode()).hexdigest(),flush=True)
+        with self.assertRaises(ValueError):
+            helper.candidate_cd(original,pub01+'\n','f'*40,OLD.split('@')[1],NEW.split('@')[1])
+        candidate=helper.candidate_cd(original,pub01,'f'*40,OLD.split('@')[1],NEW.split('@')[1])
+        # O simulador usa a revisão c*40; a baseline f*40 permite próximas revisões de mesmo schema.
+        candidate=candidate.replace('new_m06="$registry@'+NEW.split('@')[1]+'"','new_m06="$registry@sha256:'+'9'*64+'"')
+        path=LAB/'deploy/oracle-m06-candidate.sh'
+        path.write_text(candidate)
+        try:
+            execute(['/bin/bash','-n',str(path)])
+            for case in ('m06_12','m06_invalid','m06_schema','m06_migrator','m06_checkout','m06_noindex','m06_ok','m06_probe_fail','m06_same12','m06_same13'):
+                with self.subTest(case=case):
+                    reset()
+                    success=case in ('m06_ok','m06_same12','m06_same13')
+                    out=self.run_script(path.name,'check',case,success)
+                    if case=='m06_ok':
+                        self.assertEqual((F/'live').read_text().strip(),NEW)
+                        self.assertEqual((S/'current').read_text().strip(),NEW)
+                    elif case=='m06_probe_fail':
+                        self.assertIn('imagem anterior restaurada',out)
+                        self.assertEqual((F/'live').read_text().strip(),OLD)
+                        self.assertIn('update-old',events())
+                        self.assertFalse((S/'pending').exists())
+                    else:
+                        self.assert_cd_untouched()
+                        self.assertNotIn('local-backup',events())
+            reset()
+            path.write_text(helper.candidate_cd(original,pub01,'c'*40,OLD.split('@')[1],NEW.split('@')[1]))
+            self.assertIn('CD IMPLANTACAO OK',self.run_script(path.name,'check','m06_ok'))
+            print('MOD06 CD OK: 11 cenários isolados, schema 12/13, drift, checkout, noindex, promoção e rollback de imagem.',flush=True)
+        finally:
+            path.unlink(missing_ok=True)
     def test_backup_failure_never_prunes(self):
         for case in ('stack','no_container','volume','identity','dump_fail','empty_dump','toc_fail','dump_read_fail'):
             with self.subTest(case=case):
@@ -220,8 +261,20 @@ class ScriptTests(unittest.TestCase):
                 INSERT INTO ad_finance(id,source,description,category,amount,created_by,responsible) VALUES
                   ('44444444-4444-4444-4444-444444444444','manual','Synthetic baseline','Test',-123,
                    '22222222-2222-2222-2222-222222222222','Synthetic');""")
+            helper=load_m06()
             migration=migrations[12].read_text()
-            sql('q05_source','BEGIN; '+migration+' INSERT INTO ad_schema_migrations(version) VALUES(13); COMMIT;')
+            self.assertEqual(sql('q05_source',helper.STATE_QUERY),'12')
+            wrapped=helper.migration_sql(migration,'q05_source')
+            # Falha forçada depois do DDL: a transação não deixa versão ou tabelas novas.
+            broken=wrapped.replace('COMMIT;','SELECT 1/0; COMMIT;')
+            bad=sp.run(['psql','-X','-v','ON_ERROR_STOP=1','-At','-d','q05_source','-c',broken],env=env,stdout=sp.PIPE,stderr=sp.PIPE,timeout=30)
+            self.assertNotEqual(bad.returncode,0)
+            self.assertEqual(sql('q05_source',helper.STATE_QUERY),'12')
+            sql('q05_source',wrapped)
+            self.assertEqual(sql('q05_source',helper.STATE_QUERY),'13')
+            bad=sp.run(['psql','-X','-v','ON_ERROR_STOP=1','-At','-d','q05_source','-c',wrapped],env=env,stdout=sp.PIPE,stderr=sp.PIPE,timeout=30)
+            self.assertNotEqual(bad.returncode,0)
+            self.assertEqual(sql('q05_source',helper.STATE_QUERY),'13')
             self.assertEqual(sql('q05_source',"SELECT total_cents FROM ad_orders WHERE id='33333333-3333-3333-3333-333333333333'"),'850')
             self.assertEqual(sql('q05_source',"SELECT amount FROM ad_finance WHERE id='44444444-4444-4444-4444-444444444444'"),'-123')
             self.assertEqual(sql('q05_source',"SELECT (SELECT count(*) FROM ad_order_accounts)+(SELECT count(*) FROM ad_order_receipts)"),'0')
@@ -291,7 +344,7 @@ class ScriptTests(unittest.TestCase):
             self.assertEqual(sql('q05_restored',"SELECT count(*) FROM ad_products"),'4')
             self.assertEqual(sql('q05_restored',"SELECT count(*) FROM ad_users WHERE role='admin'"),'1')
             self.assertEqual(sql('q05_restored',"SELECT has_table_privilege('artdecor_app','ad_products','SELECT')"),'t')
-            self.assertEqual(sql('q05_restored',"SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('ad_orders','ad_stock_events','ad_finance','ad_photos','ad_order_accounts','ad_order_receipts')"),'6')
+            self.assertEqual(sql('q05_restored',"SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('ad_orders','ad_stock_events','ad_finance','ad_photos','ad_order_accounts','ad_order_receipts','ad_order_returns','ad_order_terms','ad_order_reconciliation')"),'9')
             pg(['createdb','q05_reject'])
             sql('q05_reject','CREATE TABLE ad_users(dummy integer)')
             bad=sp.run(['pg_restore','--exit-on-error','--single-transaction','-d','q05_reject',str(dest/'artdecor3d.dump')],env=env,stdout=sp.PIPE,stderr=sp.PIPE,timeout=30)

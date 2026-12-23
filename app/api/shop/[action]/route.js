@@ -1,5 +1,5 @@
-import {deliver} from '../../../../lib/server/stock.mjs';
-import {postOrder} from '../../../../lib/server/finance.mjs';
+import {deliver,returnOrderStock} from '../../../../lib/server/stock.mjs';
+import {postOrder,financeLock} from '../../../../lib/server/finance.mjs';
 import {availability,canSupply,stockLock} from '../../../../lib/server/order-stock.mjs';
 import {guestKey} from '../../../../lib/server/guest-cart.mjs';
 import {db,transaction} from '../../../../lib/server/db.mjs';
@@ -65,8 +65,9 @@ export function GET(req,{params}){
     check(!admin||u.role==='admin','Acesso restrito.',403);
     const page=Number(new URL(req.url).searchParams.get('page')??0);
     check(Number.isInteger(page)&&page>=0&&page<=100000);
-    const {rows}=await db().query(`SELECT id,customer,delivery,items,total_cents::float8 AS total,status,created_at
-      FROM ad_orders WHERE owner_id=$1 OR $2 ORDER BY created_at DESC,id LIMIT 21 OFFSET $3`,[u.id,admin,page*20]);
+    const {rows}=await db().query(`SELECT o.id,customer,delivery,items,total_cents::float8 AS total,status,created_at,
+      EXISTS(SELECT 1 FROM ad_order_returns r WHERE r.order_id=o.id) returned
+      FROM ad_orders o WHERE owner_id=$1 OR $2 ORDER BY created_at DESC,id LIMIT 21 OFFSET $3`,[u.id,admin,page*20]);
     return json({orders:rows.slice(0,20),more:rows.length>20});
   });
 }
@@ -81,10 +82,23 @@ export function POST(req,{params}){
       if(action==='manage'){
         check(u.role==='admin','Acesso restrito.',403);
         check(typeof data.id==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(data.id));
-        check(Object.hasOwn(transitions,data.from)&&typeof data.from==='string'&&transitions[data.from].includes(data.to),'Mudança de situação inválida.');
+        const returning=data.from==='completed'&&data.to==='returned';
+        check(returning||(Object.hasOwn(transitions,data.from)&&typeof data.from==='string'&&transitions[data.from].includes(data.to)),'Mudança de situação inválida.');
         await stockLock(c);
+        await financeLock(c);
         const {rows:[order]}=await c.query('SELECT items,status,total_cents FROM ad_orders WHERE id=$1 FOR UPDATE',[data.id]);
         check(order&&order.status===data.from,'Pedido alterado. Atualize a página.',409);
+        if(returning){
+          check(process.env.ALLOW_CHECKOUT==='true','Devoluções comerciais ainda bloqueadas.',403);
+          const reason=text(data.reason,200);
+          check(data.allSaleable===true,'Confirme a devolução integral das peças em condição de revenda.');
+          check((await c.query('SELECT 1 FROM ad_order_accounts WHERE order_id=$1',[data.id])).rowCount,'Pedido legado sem vínculo. Exige conciliação.',409);
+          const inserted=await c.query('INSERT INTO ad_order_returns(order_id,reason,actor,responsible) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[data.id,reason,u.id,u.name]);
+          check(inserted.rowCount,'Devolução já registrada.',409);
+          await returnOrderStock(c,u,data.id,order.items,reason);
+          await c.query('INSERT INTO ad_audit(actor_id,event,details) VALUES($1,$2,$3)',[u.id,'order.returned',{id:data.id,reason}]);
+          return json({ok:true});
+        }
         const required=data.to==='confirmed'?order.items.filter(i=>i.availability==='ready'):
           ['ready','completed'].includes(data.to)?order.items:[];
         if(required.length){

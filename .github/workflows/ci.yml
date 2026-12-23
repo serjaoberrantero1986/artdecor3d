@@ -159,6 +159,13 @@ jobs:
         run: bash scripts/ci-smoke-image.sh artdecor-ci:local
       - name: Auditar imagem local com Trivy
         run: bash scripts/ci-scan-image.sh artdecor-ci:local
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - name: M06 compatibilidade ARM64 e reversão de imagem com schema 013
+        run: bash scripts/ci-m06-compat.sh artdecor-ci:local
 
   recovery-lab:
     name: Q05.1 Recuperação sintética isolada
@@ -194,7 +201,7 @@ jobs:
           trap 'exit 143' TERM
           mkdir -p "$context/qa" "$context/deploy" "$context/docs"
           cp -r qa/q05 "$context/qa/"
-          cp deploy/oracle-{backup,r2-backup,cd,rollback-isolated}.sh "$context/deploy/"
+          cp deploy/oracle-{backup,r2-backup,cd,rollback-isolated}.sh deploy/oracle-m06-prepare.py "$context/deploy/"
           cp -r db "$context/"
           cp docs/recuperacao-de-desastres.md "$context/docs/"
           docker_local build --pull -f "$context/qa/q05/Dockerfile" -t "$image" "$context"
