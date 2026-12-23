@@ -24,7 +24,7 @@ function List({admin}:{admin:boolean}){
     return ()=>{current=false};
   },[admin,page]);
   async function move(order:Order,to:string){
-    if(!confirm((to==='completed'?'A conclusão dará baixa nas peças do estoque local. ':to==='confirmed'?'A confirmação compromete as quantidades do pedido. ':to==='cancelled'?'O cancelamento libera as quantidades comprometidas, sem baixar estoque. ':'')+'Alterar o pedido '+order.id.slice(0,8)+' para '+labels[to]+'?'))return;
+    if(!confirm((to==='completed'?'A conclusão dará baixa nas peças e gerará uma conta a receber, sem cobrança automática. ':to==='confirmed'?'A confirmação compromete as quantidades do pedido. ':to==='cancelled'?'O cancelamento libera as quantidades comprometidas, sem baixar estoque. ':'')+'Alterar o pedido '+order.id.slice(0,8)+' para '+labels[to]+'?'))return;
     setBusy(true);setError('');
     try{
       await api('/api/shop/manage','POST',{id:order.id,from:order.status,to});
@@ -44,6 +44,7 @@ function List({admin}:{admin:boolean}){
       {o.items.map(i=><div className="shop-line" key={i.code}><span>{i.code} · {i.name} · {i.quantity} × {money(i.price)} · {availabilityLabel(i.availability)}</span>
         <b>{money(i.quantity*Number(i.price))}</b></div>)}
       <strong>Total dos produtos · {money(o.total)}</strong>
+      {admin&&o.status==='completed'&&<p><a href="/admin/gestao/financeiro">Conferir recebimentos no financeiro</a> · Não relançar no PDV.</p>}
       {admin&&<div className="shop-buttons">{['confirmed','preparing'].includes(o.status)&&<a className="secondary" href={'/admin/gestao/producao?pedido='+o.id}>Planejar produção</a>}{transitions[o.status].map(to=><button disabled={busy} key={to}
         className={to==='cancelled'?'text-button':'secondary'} onClick={()=>move(o,to)}>{to==='cancelled'?'Cancelar pedido':'Avançar para '+labels[to]}</button>)}</div>}
     </section>)}
