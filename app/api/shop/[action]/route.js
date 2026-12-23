@@ -1,4 +1,5 @@
 import {deliver} from '../../../../lib/server/stock.mjs';
+import {availability,canSupply,stockLock} from '../../../../lib/server/order-stock.mjs';
 import {guestKey} from '../../../../lib/server/guest-cart.mjs';
 import {db,transaction} from '../../../../lib/server/db.mjs';
 import {body,handle,json,session,requireUser,HttpError} from '../../../../lib/server/http.mjs';
@@ -24,19 +25,22 @@ function profile(data){
 }
 async function view(client,cart,lock=false){
   const {items,revision}=cart??{items:{},revision:0};
-  const {rows}=await client.query(`SELECT code,storefront FROM ad_products WHERE code=ANY($1)
+  const {rows}=await client.query(`SELECT code,storefront,availability FROM ad_products WHERE code=ANY($1)
     AND published AND status='active' ORDER BY code${lock?' FOR SHARE':''}`,[Object.keys(items)]);
-  const products=new Map(rows.map(p=>[p.code,p.storefront]));
+  const products=new Map(rows.map(p=>[p.code,p]));
+  const balances=await availability(client,Object.keys(items));
   let total=0,available=true;
   const lines=Object.entries(items).map(([code,quantity])=>{
-    const p=products.get(code);
+    const product=products.get(code),p=product?.storefront;
+    const mode=product?.availability??'unspecified';
+    const enough=mode!=='ready'||(balances.get(code)?.available??0)>=quantity;
     const price=p?.price??null;
     if(!Number.isSafeInteger(price)||price<=0)available=false;
     else total+=price*quantity;
-    return {code,name:p?.name??code,price,quantity,image:p?.image??''};
+    return {code,name:p?.name??code,price,quantity,image:p?.image??'',availability:mode,enough};
   });
-  check(Number.isSafeInteger(total),'Valor acima do limite. Reduza as quantidades.');
-  return {items:lines,total:available?total:null,revision};
+  check(Number.isSafeInteger(total)&&total<=999999999999,'Valor acima do limite. Reduza as quantidades.');
+  return {items:lines,total:available?total:null,revision,canCheckout:available&&total>0&&lines.every(l=>l.enough)};
 }
 export function GET(req,{params}){
   return handle(async()=>{
@@ -77,9 +81,17 @@ export function POST(req,{params}){
         check(u.role==='admin','Acesso restrito.',403);
         check(typeof data.id==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(data.id));
         check(Object.hasOwn(transitions,data.from)&&typeof data.from==='string'&&transitions[data.from].includes(data.to),'Mudança de situação inválida.');
-        const r=await c.query('UPDATE ad_orders SET status=$1,updated_at=now() WHERE id=$2 AND status=$3 RETURNING items',[data.to,data.id,data.from]);
-        check(r.rowCount,'Pedido alterado. Atualize a página.',409);
-        if(data.to==='completed')await deliver(c,u,data.id,r.rows[0].items);
+        await stockLock(c);
+        const {rows:[order]}=await c.query('SELECT items,status FROM ad_orders WHERE id=$1 FOR UPDATE',[data.id]);
+        check(order&&order.status===data.from,'Pedido alterado. Atualize a página.',409);
+        const required=data.to==='confirmed'?order.items.filter(i=>i.availability==='ready'):
+          ['ready','completed'].includes(data.to)?order.items:[];
+        if(required.length){
+          const balances=await availability(c,required.map(i=>i.code),data.id,data.to!=='confirmed');
+          check(canSupply(required,balances),'Saldo insuficiente para este pedido. Confira estoque e outras reservas.',409);
+        }
+        await c.query('UPDATE ad_orders SET status=$1,updated_at=now() WHERE id=$2',[data.to,data.id]);
+        if(data.to==='completed')await deliver(c,u,data.id,order.items);
         await c.query('INSERT INTO ad_audit(actor_id,event,details) VALUES($1,$2,$3)',[u.id,'order.status',{id:data.id,from:data.from,to:data.to}]);
         return json({ok:true});
       }
@@ -102,9 +114,11 @@ export function POST(req,{params}){
         const previous=await c.query('SELECT id FROM ad_orders WHERE owner_id=$1 AND cart_revision=$2',[u.id,data.revision]);
         if(previous.rowCount)return json(previous.rows[0]);
         check(cart.revision===data.revision,'O carrinho mudou. Atualize a página.',409);
+        await stockLock(c);
         const current=await view(c,cart,true);
         check(current.total&&current.total===data.total&&current.items.every(i=>data.prices?.[i.code]===i.price),
           'Preço ou disponibilidade alterados. Atualize a página e confira o carrinho.',409);
+        check(current.canCheckout,'Quantidade indisponível à pronta entrega. Revise o carrinho.',409);
         const {rows:[info]}=await c.query('SELECT profile,revision FROM ad_customers WHERE owner_id=$1 FOR SHARE',[u.id]);
         check(info&&info.revision===data.profileRevision,'Salve e confira seus dados antes de finalizar.',409);
         const {name,phone,addresses}=info.profile;
@@ -112,7 +126,7 @@ export function POST(req,{params}){
         const address=data.delivery==='delivery'?addresses[data.index]:undefined;
         check(data.delivery==='pickup'||(Number.isInteger(data.index)&&address),'Selecione um endereço.');
         const customer={name,phone,email:u.email,address};
-        const lines=current.items.map(({code,name,quantity,price})=>({code,name,quantity,price}));
+        const lines=current.items.map(({code,name,quantity,price,availability})=>({code,name,quantity,price,availability}));
         const r=await c.query(`INSERT INTO ad_orders(owner_id,cart_revision,customer,delivery,items,total_cents)
           VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,[u.id,cart.revision,customer,data.delivery,JSON.stringify(lines),current.total]);
         await c.query("UPDATE ad_carts SET items='{}',revision=revision+1 WHERE owner_id=$1",[u.id]);

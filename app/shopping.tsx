@@ -2,7 +2,7 @@
 import {createContext,useContext,useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {api,useAccount} from './account-context';
-import {money,type Cart} from '../lib/shop';
+import {money,availabilityLabel,type Cart} from '../lib/shop';
 
 const Shopping=createContext({count:0,open:(_cart?:Cart)=>{},contact:(_text?:string)=>{}});
 export function CartButton({onOpen}:{onOpen?:()=>void}){
@@ -86,7 +86,7 @@ export default function ShoppingProvider({children}:{children:React.ReactNode}){
       {!cart&&!error&&<p>Carregando…</p>}
       {cart&&!count&&<p>Seu carrinho está vazio.</p>}
       {cart?.items.map(i=><article key={i.code}>
-        <b>{i.name}</b><p>{i.price?money(i.price)+' por peça':'Sem preço disponível'}</p>
+        <b>{i.name}</b><p>{i.price?money(i.price)+' por peça':'Sem preço disponível'}</p><small>{availabilityLabel(i.availability)}{i.enough===false?' · saldo livre insuficiente':''}</small>
         <div className="basket-actions">
           <button disabled={busy||i.quantity<=1||!i.price} aria-label={'Diminuir '+i.code} onClick={()=>change(i.code,i.quantity-1)}>−</button>
           {i.quantity}
@@ -96,7 +96,7 @@ export default function ShoppingProvider({children}:{children:React.ReactNode}){
       </article>)}
       {!!count&&cart&&<>
         <strong>Subtotal · {money(cart.total)}</strong>
-        {cart.total&&!busy?<a className="primary" href={user?'/carrinho':'/conta?checkout=1'}>{user?'Finalizar pedido':'Entrar para finalizar'}</a>:!busy&&<small>Remova os itens indisponíveis para continuar.</small>}
+        {cart.total&&cart.canCheckout!==false&&!busy?<a className="primary" href={user?'/carrinho':'/conta?checkout=1'}>{user?'Finalizar pedido':'Entrar para finalizar'}</a>:!busy&&<small>Remova os itens indisponíveis para continuar.</small>}
         <button className="text-button" onClick={()=>contact('Olá! Tenho dúvidas sobre meu carrinho.\n'+cart.items.map(i=>i.quantity+' × '+i.name+' ('+i.code+')').join('\n'))}>Consultar pelo WhatsApp</button>
       </>}
       <button className="secondary" onClick={()=>drawer.current?.close()}>Continuar comprando</button>

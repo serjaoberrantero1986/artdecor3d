@@ -5,7 +5,7 @@ import {channels,payments,saleTotals,parseAmount} from '../../../lib/pos.mjs';
 import {money} from '../../../lib/shop';
 import './pos.css';
 
-type Product={id:string;code:string;name:string;balance:number;price:number|null;minimum:number|null};
+type Product={id:string;code:string;name:string;balance:number;physical?:number;reserved?:number;price:number|null;minimum:number|null};
 type Customer={name:string;id:string;phone:string};
 type Line={id:string;name:string;code:string;quantity:number;price:number;amount:number};
 type Sale={id:string;created_at:string;responsible:string;customer:Customer|null;items:Line[];
@@ -96,7 +96,7 @@ export default function Pos(){
         <p>Preço interno por peça · <button className="text-button" disabled={busy} onClick={()=>void load()}>Atualizar saldos</button></p>
         {!found.length&&<p>Nenhum produto ativo encontrado.</p>}
         <div className="pos-products">{found.map(p=><article key={p.id}>
-          <div><small>{p.code} · {p.balance} em estoque</small><h2>{p.name}</h2>
+          <div><small>{p.code} · {p.balance} livres · {p.reserved??0} comprometidas</small><h2>{p.name}</h2>
             <b>{p.price?money(p.price):'Sem preço'}</b></div>
           <button className="secondary" disabled={busy||!p.price||!p.balance||Number(cart[p.id]||0)>=p.balance}
             onClick={()=>change(p.id,String((Number(cart[p.id])||0)+1))}>Adicionar</button>

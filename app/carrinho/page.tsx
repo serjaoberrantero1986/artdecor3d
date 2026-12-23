@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {api,useAccount} from '../account-context';
-import {type Address,type Cart,type Customer,money,addressText} from '../../lib/shop';
+import {type Address,type Cart,type Customer,money,addressText,availabilityLabel} from '../../lib/shop';
 import '../shop.css';
 import {CartButton} from '../shopping';
 
@@ -45,7 +45,7 @@ function Checkout(){
     setInfo(saved);setDirty(false);setNotice('Cadastro salvo.');
   }
   async function checkout(){
-    if(!cart||!info||!confirm('Enviar pedido de teste de '+money(cart.total)+' em produtos? Não haverá cobrança nem reserva de estoque.'))return;
+    if(!cart||!info||!confirm('Enviar pedido de teste de '+money(cart.total)+' em produtos? Não haverá cobrança. A disponibilidade será confirmada pela administração.'))return;
     const result=await api<{id:string}>('/api/shop/checkout','POST',{
       revision:cart.revision,total:cart.total,prices:Object.fromEntries(cart.items.map(i=>[i.code,i.price])),
       profileRevision:info.revision,delivery,index
@@ -54,7 +54,7 @@ function Checkout(){
   }
   const needsProfile=dirty||!info.revision;
   return <>
-    <p className="shop-test">Ambiente de teste. Use dados fictícios. Nenhuma cobrança ou reserva de estoque será realizada.</p>
+    <p className="shop-test">Ambiente de teste. Use dados fictícios. Sem cobrança. Solicitações pendentes não reservam; a confirmação administrativa compromete o estoque.</p>
     <fieldset disabled={busy}>
       <div className="shop-columns"><div>
       <section><h2>Produtos</h2>
@@ -62,6 +62,7 @@ function Checkout(){
         {cart.items.map(i=><article key={i.code} className="shop-line">
           {i.image&&<img alt="" src={i.image}/>}
           <div><b>{i.name}</b><p>{i.code} · {i.price?money(i.price)+' por peça':'Indisponível para compra'}</p>
+          <p>{availabilityLabel(i.availability)}{i.enough===false?' · saldo livre insuficiente':''}</p>
           <div className="shop-buttons">
             <button aria-label={'Diminuir '+i.code} disabled={i.quantity<=1||!i.price} onClick={()=>quantity(i.code,i.quantity-1)}>−</button>
             <b>{i.quantity}</b><button aria-label={'Aumentar '+i.code} disabled={!i.price} onClick={()=>quantity(i.code,i.quantity+1)}>+</button>
@@ -100,8 +101,9 @@ function Checkout(){
         </>:<p>Retirada em Salto de Pirapora/SP mediante agendamento.</p>}
         <p>Total dos produtos</p><strong className="shop-total">{money(cart.total)}</strong>
         {cart.total===null&&<p>Remova os itens indisponíveis para continuar.</p>}
+        {cart.canCheckout===false&&cart.items.length>0&&<p>Confira preços e quantidades antes de solicitar o pedido. Prazo e frete a combinar.</p>}
         {needsProfile&&<p>Salve o cadastro antes de finalizar.</p>}
-        <button className="primary" disabled={!cart.total||needsProfile||(delivery==='delivery'&&!addresses[index])}
+        <button className="primary" disabled={!cart.total||cart.canCheckout===false||needsProfile||(delivery==='delivery'&&!addresses[index])}
           onClick={()=>run(checkout)}>Finalizar pedido de teste</button>
       </section></div>
     </fieldset>

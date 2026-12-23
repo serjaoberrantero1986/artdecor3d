@@ -1,7 +1,7 @@
 'use client';
 import {useState,useEffect} from 'react';
 import {api,useAccount} from './account-context';
-import {type Order,addressText,labels,money,transitions} from '../lib/shop';
+import {type Order,addressText,labels,money,transitions,availabilityLabel} from '../lib/shop';
 import './shop.css';
 
 export default function Orders({admin}:{admin:boolean}){
@@ -24,7 +24,7 @@ function List({admin}:{admin:boolean}){
     return ()=>{current=false};
   },[admin,page]);
   async function move(order:Order,to:string){
-    if(!confirm((to==='completed'?'A conclusão dará baixa nas peças do estoque local. ':'')+'Alterar o pedido '+order.id.slice(0,8)+' para '+labels[to]+'?'))return;
+    if(!confirm((to==='completed'?'A conclusão dará baixa nas peças do estoque local. ':to==='confirmed'?'A confirmação compromete as quantidades do pedido. ':to==='cancelled'?'O cancelamento libera as quantidades comprometidas, sem baixar estoque. ':'')+'Alterar o pedido '+order.id.slice(0,8)+' para '+labels[to]+'?'))return;
     setBusy(true);setError('');
     try{
       await api('/api/shop/manage','POST',{id:order.id,from:order.status,to});
@@ -32,7 +32,7 @@ function List({admin}:{admin:boolean}){
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   return <>
-    <p className="shop-test">Pedidos de teste · Sem cobrança ou reserva de estoque.</p>
+    <p className="shop-test">Pedidos · Sem cobrança. Solicitações pendentes não reservam estoque; pedidos confirmados comprometem quantidades até conclusão ou cancelamento.</p>
     {error&&<p role="alert">{error}</p>}
     {!data&&!error&&<p>Carregando pedidos…</p>}
     {data&&!data.orders.length&&<p>Nenhum pedido registrado.</p>}
@@ -41,7 +41,7 @@ function List({admin}:{admin:boolean}){
       <h2>Pedido #{o.id.slice(0,8).toUpperCase()} · {labels[o.status]}</h2>
       {admin&&<p>{o.customer.name} · {o.customer.phone} · {o.customer.email}</p>}
       <p>{o.customer.address?'Entrega · '+addressText(o.customer.address)+' · Frete a combinar':'Retirada combinada'}</p>
-      {o.items.map(i=><div className="shop-line" key={i.code}><span>{i.code} · {i.name} · {i.quantity} × {money(i.price)}</span>
+      {o.items.map(i=><div className="shop-line" key={i.code}><span>{i.code} · {i.name} · {i.quantity} × {money(i.price)} · {availabilityLabel(i.availability)}</span>
         <b>{money(i.quantity*Number(i.price))}</b></div>)}
       <strong>Total dos produtos · {money(o.total)}</strong>
       {admin&&<div className="shop-buttons">{['confirmed','preparing'].includes(o.status)&&<a className="secondary" href={'/admin/gestao/producao?pedido='+o.id}>Planejar produção</a>}{transitions[o.status].map(to=><button disabled={busy} key={to}

@@ -5,7 +5,7 @@ import {estimate,scaled,batchYield} from '../../../lib/recipe.mjs';
 import {money} from '../../../lib/shop';
 
 export type Item={id:string;name:string;code:string;unit:string;kind:string;active:boolean;tracked:boolean;
-  cost:string|null;balance:string;minimum:string|null;low:boolean;valuation:string|null;revision:string};
+  cost:string|null;balance:string;minimum:string|null;low:boolean;valuation:string|null;revision:string;reserved?:number;available?:number;shortage?:number};
 type Movement={report:Report|null;version:number|null;operation:string;item:string;action:string;delta:string;balance:string;minimum:string|null;
   reason:string;responsible:string;happened:string};
 type Snapshot={recipes:Recipe[];items:Item[];events:Movement[];more:boolean};
@@ -41,7 +41,7 @@ export default function Stock(){
     {!editing&&<button className="text-button" onClick={()=>{setNotice('');update()}}>Atualizar dados</button>}
     {data&&<>
       <div className="mg-stats">
-        <div>Peças disponíveis<strong>{fmt(String(items.filter(i=>i.code&&i.active).reduce((n,i)=>n+Number(i.balance),0)))}</strong></div>
+        <div>Peças em estoque físico<strong>{fmt(String(items.filter(i=>i.code&&i.active).reduce((n,i)=>n+Number(i.balance),0)))}</strong></div>
         <div>Reposição necessária<strong>{items.filter(i=>i.low).length}</strong></div>
         <div>Valor estimado<strong>{money(items.reduce((n,i)=>n+Number(i.valuation),0))}</strong></div>
       </div>
@@ -60,6 +60,7 @@ export default function Stock(){
         {visible.map(i=><article key={i.id}>
           <div><small>{i.kind.toUpperCase()}{!i.active?' · INATIVO':''}{i.low?' · REPOR':''}</small>
             <h2>{label(i)}</h2><b>{i.tracked?available(i):'Sem movimentação'}</b>
+            {i.code&&<p>Comprometidas: {i.reserved??0} · Livres: {i.available??0}{(i.shortage??0)>0?' · Falta para pedidos: '+i.shortage:''}</p>}
             <p>Mínimo {i.minimum===null?'não definido':fmt(i.minimum)+' '+i.unit} · {i.valuation===null?'Custo pendente':money(Number(i.valuation))}</p>
           </div>
           {['inventário','mínimo',...(i.code&&i.active?['ficha','produção']:[])].map(action=>
