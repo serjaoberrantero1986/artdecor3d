@@ -2,7 +2,15 @@
 
 Atualizado em 22/12/2026. Este arquivo é a entrada atualizável na branch principal, não substitui o [histórico técnico completo](https://github.com/serjaoberrantero1986/artdecor3d/blob/test/q05-2-laboratorio-v0.8.6/docs/CONTINUIDADE-PROJETO.md). Leia [PLANO-EXECUCAO.md](PLANO-EXECUCAO.md) e [auditoria/checklist](auditoria-tecnica-funcional-roadmap.md) antes de atuar.
 
-## Estado confirmado
+## Checkpoint — Módulo 04 promovido (22/12/2026)
+
+Promoção expressamente autorizada pelo responsável em 22/12/2026, com os comandos executados a partir do VS Code no Windows (sem Termius nesta etapa). PR #17 revisado e integrado: head `e7fbf4dd5a2d274faca5699b89a1636daace6191`, merge `5be58b3c04adee2186af764596cdc6adc9d2e5fb`, alterando exclusivamente `deploy/oracle-release.json`. CI do PR (run `51154034037`) e CI pós-merge na `deploy/oracle-approved` (run `51215279646`) aprovados. Manifesto aprovado: revisão `6e55aae60f8eab38f4acbb649f9c57fe3f850cc7` e digest `sha256:afb93c75b86b9994c1180fcf4f4c171544e07e001fc4169eb4ba7e0fde705ab6`. Publicação ARM64 #9 (run `51153625167`) aprovada; log confirma o digest acima para a tag `sha-6e55aae60f8eab38f4acbb649f9c57fe3f850cc7`. Trivy: 12 ocorrências (11 HIGH, 1 CRITICAL), zero corrigíveis pelo gate, mesmos registros das publicações #7 e #8; não é certificação de ausência de risco. Sem migração, alteração de schema/migrador, dependências runtime ou ACL (diff vazio em `db/` e `scripts/migrate.mjs` entre `ab8eedb` e `6e55aae`).
+
+Implantação observada publicamente em 22/12/2026 às 22:21 (horário de São Paulo): o buildId servido em https://artdecor.educapro.site/ mudou de `OEDzTDdNTKn1UQxp7pqvH` para `ATx0bFDlS7z8Uw8-C_uw7` após o merge, com um HTTP 404 transitório durante a troca. Verificações públicas refeitas após a troca: `/`, `/studio`, `/produtos/pd01` e `/api/health` responderam HTTP 200; `/api/account/me` retornou `user: null`, `registration: false`, `checkout: false`; `/api/admin/overview`, `/api/admin/products` e `/api/admin/pricing?panel=1` responderam HTTP 401 sem sessão; cabeçalho `x-robots-tag: noindex, nofollow, noarchive` presente. Não houve SSH nem acesso administrativo ao servidor a partir desta sessão: digest efetivo no serviço, réplicas, resultado dos backups, logs do CD e timers não foram inspecionados diretamente. A evidência é de nova build servida publicamente, não auditoria independente do host.
+
+Status: Módulo 04 promovido e nova build observada em produção; confirmação administrativa no servidor (digest/replicas/backups/timer) e avaliação do administrador permanecem pendentes. Próximo passo somente com autorização explícita: confirmar o estado operacional por acesso administrativo autorizado e, depois, autorizar o Módulo 05 (carrinho, checkout e pedidos). Manter bloqueios comerciais (cadastro, checkout e indexação), autenticação, backups e demais serviços. Nenhuma migração ou dado comercial foi alterado.
+
+## Histórico — Estado confirmado até a promoção do M04 (22/12/2026)
 
 - Repositório público https://github.com/serjaoberrantero1986/artdecor3d; não guardar segredos nem dados privados em arquivos.
 - Etapas 01, 02, 03 concluídas no escopo de entrega/implantação. H01 de dados reais, homologação extensa e Q05 não encerradas.
@@ -11,7 +19,7 @@ Atualizado em 22/12/2026. Este arquivo é a entrada atualizável na branch princ
 - [Publicação ARM64 #9](https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/51153625167) aprovada, digest `sha256:afb93c75b86b9994c1180fcf4f4c171544e07e001fc4169eb4ba7e0fde705ab6`. Trivy 11 HIGH + 1 CRITICAL residuais, zero corrigíveis pelo gate; registros comparados iguais à publicação #8, não certificação de segurança.
 - [PR #17](https://github.com/serjaoberrantero1986/artdecor3d/pull/17) de promoção aberto (head `e7fbf4dd5a2d274faca5699b89a1636daace6191`), somente manifesto revision/digest; [CI #104](https://github.com/serjaoberrantero1986/artdecor3d/actions/runs/51154034037) concluído com sucesso. Não integrado. Produção aprovada segue M03. Nenhuma autorização de implantação M04 foi concedida neste pedido documental.
 
-## Próxima ação autorizável
+## Histórico — Próxima ação autorizável antes da promoção do M04
 
 M04 **parcialmente executado**: solicitar autorização expressa para promover PR #17, revisão e digest acima, condicionada a reconferência do PR, CI #104, riscos residuais e proteções. Se o estado vivo mudou, reconciliar com GitHub e titular antes de agir. Após merge autorizado, acionar CD/obter evidências Termius, confirmar digest/réplicas/rotas/segurança/backups/timer e registrar encerramento. Somente depois, apresentar botão para autorizar M05 (carrinho, checkout e pedidos). Não iniciar M05 nem encerrar M04 com base apenas na imagem publicada.
 

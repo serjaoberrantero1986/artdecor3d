@@ -18,7 +18,7 @@ Referência: 22/12/2026. Base: diretriz de desenvolvimento contínuo em produç�
 | 01 | PUB-01: liberação pública sem divulgação | Concluída em produção | HTTPS, saúde, vitrine HTTP 200, APIs administrativas 401 sem sessão, cadastro/checkout/noindex controlados, backups e CD |
 | 02 | Vitrine, catálogo, calculadora, Studio (H03) | Concluída em produção | M01; catálogo publicado, Studio sem persistência pública, estimativa/impressão e regressão desktop/mobile |
 | 03 | Produtos, custos e precificação (C05/H01) | Concluída em produção no escopo técnico | M02; preço interno separado de publicação, fichas e custos, margem, histórico, dados reais por aceite H01 |
-| 04 | Estoque e produção (C03/C04) | Parcial: código testado, imagem publicada, PR #17 aberto | M03; lotes/perdas/consumo/previsão validados; promoção explicitamente autorizada e Termius confirmado |
+| 04 | Estoque e produção (C03/C04) | Promovido em 22/12/2026: PR #17 integrado (`5be58b3`), nova build observada em produção; confirmação administrativa do servidor e aceite do titular pendentes | M03; lotes/perdas/consumo/previsão validados; promoção autorizada e integrada; falta confirmar digest/réplicas/backups/timer por acesso administrativo autorizado |
 | 05 | Carrinho, checkout e pedidos (C01–C03/L01) | Pendente | M04; regra de disponibilidade e reserva, revalidação de preço, idempotência, estados e cancelamento, sem vendas reais |
 | 06 | PDV e integração financeira (C01/C02/H02) | Pendente | M05; vínculo pedido/PDV/financeiro e recebimento único, conciliação, reembolso e caixa |
 | 07 | Pagamentos (L01/F01) | Pendente | M06; integração sandbox, conciliação/estorno, notificações verificadas, aceite antes de habilitar pagamentos reais |
