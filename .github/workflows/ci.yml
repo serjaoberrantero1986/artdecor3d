@@ -118,7 +118,7 @@ jobs:
           done
           [[ "$ready" == true ]] || { echo 'PostgreSQL de teste não ficou pronto.'; exit 1; }
           npm run db:migrate
-          docker_local exec "$db_id" psql -U artdecor_owner -d artdecor3d_dev -Atc 'SELECT count(*) FROM ad_schema_migrations' | grep -qx 12
+          docker_local exec "$db_id" psql -U artdecor_owner -d artdecor3d_dev -Atc 'SELECT count(*) FROM ad_schema_migrations' | grep -qx 13
 
           npm run build
           node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$tmp/next.log" 2>&1 &

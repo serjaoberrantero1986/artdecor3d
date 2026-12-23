@@ -204,7 +204,7 @@ class ScriptTests(unittest.TestCase):
             execute(['gosu','postgres','pg_ctl','-D',str(pgdata),'-l',str(work/'pg.log'),'-o',"-h '' -k "+str(sock),'-w','start'])
             pg(['createdb','q05_source'])
             sql('q05_source','CREATE ROLE artdecor_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; CREATE TABLE ad_schema_migrations(version integer PRIMARY KEY, applied_at timestamptz DEFAULT now());')
-            migrations=sorted((LAB/'db').glob('*.sql'));self.assertEqual(len(migrations),12)
+            migrations=sorted((LAB/'db').glob('*.sql'));self.assertEqual(len(migrations),13)
             for i,path in enumerate(migrations,1):
                 pg(['psql','-X','-v','ON_ERROR_STOP=1','-d','q05_source','-f',str(path)])
                 sql('q05_source',f'INSERT INTO ad_schema_migrations(version) VALUES({i})')
@@ -248,11 +248,11 @@ class ScriptTests(unittest.TestCase):
             (dest/'SHA256SUMS').write_text(valid)
             pg(['createdb','q05_restored'])
             pg(['pg_restore','--exit-on-error','--single-transaction','-d','q05_restored',str(dest/'artdecor3d.dump')])
-            self.assertEqual(sql('q05_restored',"SELECT count(*) FROM ad_schema_migrations"),'12')
+            self.assertEqual(sql('q05_restored',"SELECT count(*) FROM ad_schema_migrations"),'13')
             self.assertEqual(sql('q05_restored',"SELECT count(*) FROM ad_products"),'4')
             self.assertEqual(sql('q05_restored',"SELECT count(*) FROM ad_users WHERE role='admin'"),'1')
             self.assertEqual(sql('q05_restored',"SELECT has_table_privilege('artdecor_app','ad_products','SELECT')"),'t')
-            self.assertEqual(sql('q05_restored',"SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('ad_orders','ad_stock_events','ad_finance','ad_photos')"),'4')
+            self.assertEqual(sql('q05_restored',"SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('ad_orders','ad_stock_events','ad_finance','ad_photos','ad_order_accounts','ad_order_receipts')"),'6')
             pg(['createdb','q05_reject'])
             sql('q05_reject','CREATE TABLE ad_users(dummy integer)')
             bad=sp.run(['pg_restore','--exit-on-error','--single-transaction','-d','q05_reject',str(dest/'artdecor3d.dump')],env=env,stdout=sp.PIPE,stderr=sp.PIPE,timeout=30)
@@ -261,7 +261,7 @@ class ScriptTests(unittest.TestCase):
             broken=F/'bad.dump';broken.write_bytes(b'not a PostgreSQL dump')
             bad=sp.run(['pg_restore','--list',str(broken)],stdout=sp.PIPE,stderr=sp.PIPE,timeout=15)
             self.assertNotEqual(bad.returncode,0)
-            print('Q05 RESGATE SINTÉTICO OK — AGE real, tar/manifesto estrito, 12 SQLs, ACL, restauração e transação rejeitada.',flush=True)
+            print('Q05 RESGATE SINTÉTICO OK — AGE real, tar/manifesto estrito, 13 SQLs, ACL, restauração e transação rejeitada.',flush=True)
         finally:
             try:
                 if (pgdata/'postmaster.pid').exists():

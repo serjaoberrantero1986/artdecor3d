@@ -83,4 +83,9 @@ if(!finance.rowCount){
 }
 await c.query(`GRANT SELECT,INSERT,UPDATE(due,paid_at,method,paid_by,paid_name,voided_at,voided_by) ON ad_finance TO artdecor_app;
 GRANT SELECT,INSERT,UPDATE(closed_at,expected,counted,closed_by,closer,note) ON ad_drawers TO artdecor_app`);
-await c.query('COMMIT');console.log('Banco atualizado até a migração 012.');}catch(e){await c?.query('ROLLBACK').catch(()=>{});console.error('Falha na migração:',e.code??e.name);process.exitCode=1;}finally{c?.release();await pool.end();}
+const orderFinance=await c.query('SELECT version FROM ad_schema_migrations WHERE version=13');
+if(!orderFinance.rowCount){
+  await c.query(await readFile(new URL('../db/013-order-finance.sql',import.meta.url),'utf8'));
+  await c.query('INSERT INTO ad_schema_migrations(version) VALUES(13)');
+}
+await c.query('COMMIT');console.log('Banco atualizado até a migração 013.');}catch(e){await c?.query('ROLLBACK').catch(()=>{});console.error('Falha na migração:',e.code??e.name);process.exitCode=1;}finally{c?.release();await pool.end();}

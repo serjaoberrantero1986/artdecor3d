@@ -6,12 +6,12 @@ import {money} from '../../../lib/shop';
 import {payments,parseAmount} from '../../../lib/pos.mjs';
 import './finance.css';
 
-type Entry={id:string;source:string;category:string;description:string;amount:number;due:string|null;
+type Entry={id:string;order_id?:string;source:string;category:string;description:string;amount:number;due:string|null;
   paid_at:string|null;voided_at:string|null;method:keyof typeof payments;responsible:string;paid_name:string};
 type Month={month:string;income:number;outgoing:number;revenue:number;costs:number;missing:number;expenses:number;other:number;balance:number};
 type Drawer={id:string;opener:string;opened_at:string;opening:number;expected:number};
 type Closed=Drawer&{closer:string;closed_at:string;counted:number;note:string};
-type Data={months:Month[];entries:Entry[];drawer:Drawer|null;closed:Closed[]};
+type Data={months:Month[];entries:Entry[];drawer:Drawer|null;closed:Closed[];commercialEnabled:boolean;reconciliation:{legacy:number;divergent:number;excessive:number}};
 const url='/api/admin/management/financeiro';
 const date=(s:string)=>new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const monthLabel=(m:string)=>m.split('-').reverse().join('/');
@@ -46,8 +46,9 @@ export default function Finance(){
     e.preventDefault();
     const fields=Object.fromEntries(new FormData(e.currentTarget));
     if(action==='settle'&&!confirm('Confirmar que o valor de '+money(Math.abs(editing!.amount))+' já foi pago ou recebido?'))return;
+    if(action==='order_receive'&&!confirm('Confirmar que '+money(parseAmount(String(fields.amount)))+' foi efetivamente recebido? Nenhuma cobrança será processada.'))return;
     if(action==='close'&&!confirm('Encerrar a conferência deste caixa?'))return;
-    void save({...fields,action,id,expected:data?.drawer?.expected});
+    void save({...fields,action,id,...(action==='order_receive'?{order:editing!.id}:{}),expected:data?.drawer?.expected});
   }
   const pending=data?.entries.filter(e=>!e.paid_at&&!e.voided_at)??[];
   const m=data?.months.at(-1),drawer=data?.drawer;
@@ -88,12 +89,15 @@ export default function Finance(){
           <article key={category}><div>{category}</div><b>{money(value)}</b></article>)}
       </details>}
       <h2>Resultado estimado · {monthLabel(month)}</h2>
-      <article><div>Vendas do PDV menos cancelamentos</div><b>{money(m.revenue)}</b></article>
+      <article><div>Vendas do PDV e pedidos concluídos, menos cancelamentos do PDV</div><b>{money(m.revenue)}</b></article>
       <article><div>Custos e taxas estimados das vendas</div><b>{m.missing?'Incompletos':money(m.costs)}</b></article>
       <article><div>Outras receitas recebidas</div><b>{money(m.other)}</b></article>
       <article><div>Despesas manuais pagas</div><b>{money(m.expenses)}</b></article>
       <article><div>Lucro estimado</div><b>{m.missing?'Custo pendente':money(m.revenue+m.other-m.costs-m.expenses)}</b></article>
       <p>As vendas usam os custos previstos e as taxas da precificação na data do registro. O cancelamento reverte o resultado. Compras afetam o caixa quando pagas. Evite repetir em despesas valores já incluídos na precificação.</p>
+      <h2>Conferência de pedidos</h2>
+      <p>Pedidos concluídos anteriores sem vínculo: {data.reconciliation.legacy} · Divergentes: {data.reconciliation.divergent} · Recebimentos acima do total: {data.reconciliation.excessive}.</p>
+      <p>Pedidos antigos exigem revisão individual; não são lançados novamente. Receita do pedido é reconhecida na conclusão; somente recebimentos registrados entram no caixa.</p>
       {pending.some(overdue)&&<p className="mg-note">Contas vencidas · {pending.filter(overdue).length}</p>}
       <button className="secondary" onClick={()=>go(1)}>Ver contas em aberto ({pending.length})</button>
     </>:tab===3?<>
@@ -133,11 +137,13 @@ export default function Finance(){
           <button className="primary">Salvar conta</button><button type="button" className="text-button" onClick={reset}>Voltar</button>
         </fieldset></form>}
         {editing&&<><h2>{editing.description} · {money(Math.abs(editing.amount))}</h2>
-          <form onSubmit={e=>submit(e,'due',editing.id)}><fieldset disabled={busy}>
+          {editing.source==='order'&&!data.commercialEnabled&&<p>Recebimentos de pedidos bloqueados até liberação comercial.</p>}
+          <form onSubmit={e=>submit(e,editing.source==='order'?'order_due':'due',editing.id)}><fieldset disabled={busy||(editing.source==='order'&&!data.commercialEnabled)}>
             <label>Vencimento<input type="date" name="due" required defaultValue={editing.due??today()}/></label>
             <button className="secondary">Salvar vencimento</button>
           </fieldset></form>
-          <form onSubmit={e=>submit(e,'settle',editing.id)}><fieldset disabled={busy}>
+          <form onSubmit={e=>submit(e,editing.source==='order'?'order_receive':'settle',editing.source==='order'?token:editing.id)}><fieldset disabled={busy||(editing.source==='order'&&!data.commercialEnabled)}>
+            {editing.source==='order'&&<><label>Valor recebido (R$)<input name="amount" inputMode="decimal" required defaultValue={(editing.amount/100).toFixed(2)}/></label><label>Referência da conferência (opcional)<input name="reference" maxLength={120}/></label><p>É possível registrar parte do saldo. Confirme somente valor efetivamente recebido.</p></>}
             <label>Forma de pagamento<select required name="method" defaultValue=""><option value="">Selecione</option>
               {Object.entries(payments).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <button className="primary">{editing.amount>0?'Confirmar recebimento':'Confirmar pagamento'}</button>
@@ -155,7 +161,7 @@ export default function Finance(){
           </select></div>
         {!entries.length&&<p>Nenhum lançamento encontrado.</p>}
         {entries.map(e=><article key={e.id}><div><small>{e.category} · {e.responsible}</small>
-          <h2>{e.description}</h2>
+          <h2>{e.description}</h2>{e.order_id&&<a href={'/admin/pedidos#'+e.order_id}>Consultar pedido</a>}
           <p>{e.voided_at?'Cancelada · '+date(e.voided_at):e.paid_at?date(e.paid_at)+' · '+payments[e.method]+' · '+e.paid_name:
             e.due?(overdue(e)?'Vencida · ':'Vencimento · ')+e.due.split('-').reverse().join('/'):'Sem vencimento definido'}</p>
         </div><b>{money(e.amount)}</b>{tab===1&&<button className="secondary" onClick={()=>{edit(e);notice('');window.scrollTo(0,0)}}>Conferir</button>}</article>)}

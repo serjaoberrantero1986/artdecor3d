@@ -1,4 +1,5 @@
 import {deliver} from '../../../../lib/server/stock.mjs';
+import {postOrder} from '../../../../lib/server/finance.mjs';
 import {availability,canSupply,stockLock} from '../../../../lib/server/order-stock.mjs';
 import {guestKey} from '../../../../lib/server/guest-cart.mjs';
 import {db,transaction} from '../../../../lib/server/db.mjs';
@@ -82,7 +83,7 @@ export function POST(req,{params}){
         check(typeof data.id==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(data.id));
         check(Object.hasOwn(transitions,data.from)&&typeof data.from==='string'&&transitions[data.from].includes(data.to),'Mudança de situação inválida.');
         await stockLock(c);
-        const {rows:[order]}=await c.query('SELECT items,status FROM ad_orders WHERE id=$1 FOR UPDATE',[data.id]);
+        const {rows:[order]}=await c.query('SELECT items,status,total_cents FROM ad_orders WHERE id=$1 FOR UPDATE',[data.id]);
         check(order&&order.status===data.from,'Pedido alterado. Atualize a página.',409);
         const required=data.to==='confirmed'?order.items.filter(i=>i.availability==='ready'):
           ['ready','completed'].includes(data.to)?order.items:[];
@@ -91,7 +92,11 @@ export function POST(req,{params}){
           check(canSupply(required,balances),'Saldo insuficiente para este pedido. Confira estoque e outras reservas.',409);
         }
         await c.query('UPDATE ad_orders SET status=$1,updated_at=now() WHERE id=$2',[data.to,data.id]);
-        if(data.to==='completed')await deliver(c,u,data.id,order.items);
+        if(data.to==='completed'){
+          check(process.env.ALLOW_CHECKOUT==='true','Conclusão comercial ainda bloqueada.',403);
+          await deliver(c,u,data.id,order.items);
+          await postOrder(c,u,data.id,order);
+        }
         await c.query('INSERT INTO ad_audit(actor_id,event,details) VALUES($1,$2,$3)',[u.id,'order.status',{id:data.id,from:data.from,to:data.to}]);
         return json({ok:true});
       }

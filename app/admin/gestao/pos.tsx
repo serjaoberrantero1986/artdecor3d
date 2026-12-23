@@ -11,7 +11,7 @@ type Line={id:string;name:string;code:string;quantity:number;price:number;amount
 type Sale={id:string;created_at:string;responsible:string;customer:Customer|null;items:Line[];
   payment:keyof typeof payments;channel:keyof typeof channels;subtotal:number;total:number;received:number;
   cancelled_at:string|null;cancelled_name:string;reason:string};
-type Data={products:Product[];customers:Customer[];sales:Sale[];more:boolean};
+type Data={products:Product[];customers:Customer[];sales:Sale[];more:boolean;orders:{id:string;status:string;total:number;linked:boolean;received:number}[]};
 const url='/api/admin/management/pdv';
 const number=(s:Sale)=>s.id.slice(0,8).toUpperCase();
 const date=(s:string)=>new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
@@ -76,6 +76,7 @@ export default function Pos(){
       <button className="secondary" disabled={busy} onClick={()=>{show(undefined);list(!history);void load()}}>
         {history?'Voltar à venda':'Histórico de vendas'}</button></div>
     <p>Registre o pagamento após recebê-lo. O PDV não processa cobranças ou reembolsos. Não lance aqui pedidos já registrados pela loja.</p>
+    {data&&<details className="mg-note"><summary>Pedidos da loja · consultar sem repetir venda</summary>{data.orders.map(o=><p key={o.id}><a href={'/admin/pedidos#'+o.id}>#{o.id.slice(0,8)}</a> · {money(o.total)} · {o.linked?'Recebido '+money(o.received)+' / saldo '+money(o.total-o.received):o.status==='completed'?'Legado sem vínculo: revisar':'Ainda não concluído'}</p>)}<a href="/admin/gestao/financeiro">Conferir financeiro</a></details>}
     {error&&<p className="mg-note" role="alert">{error} <button className="text-button" onClick={()=>void load(page)}>Atualizar dados</button></p>}
     {receipt?<><Receipt sale={receipt}/>
       <div className="pos-buttons">

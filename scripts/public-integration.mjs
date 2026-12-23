@@ -58,6 +58,8 @@ try{
       assert.equal(login.status(),200);assert.equal((await login.json()).user.role,'admin');
       assert.equal((await context.request.post('/api/shop/checkout',opts)).status(),403);
       assert.equal((await context.request.post('/api/shop/add',opts)).status(),403);
+      assert.equal((await context.request.post('/api/admin/management/financeiro',{headers:{origin},data:{action:'order_receive',id:randomUUID(),order:randomUUID(),amount:'1',method:'pix'}})).status(),403);
+      assert.equal((await context.request.post('/api/admin/management/pdv',{headers:{origin},data:{action:'sell',id:randomUUID()}})).status(),403);
       await page.goto('/studio');
       await page.locator('#studio-app[aria-busy="false"]').waitFor();
       assert.equal(await page.locator('.cloud-panel').count(),0);
@@ -72,5 +74,6 @@ try{
   }finally{await browser.close();}
   const counts=(await owner.query('SELECT (SELECT count(*) FROM ad_orders)::int orders,(SELECT count(*) FROM ad_pos_sales)::int sales,(SELECT count(*) FROM ad_projects)::int projects,(SELECT count(*) FROM ad_customers)::int customers')).rows[0];
   assert.deepEqual(counts,{orders:0,sales:0,projects:0,customers:0});
+  assert.equal((await owner.query('SELECT (SELECT count(*) FROM ad_order_accounts)+(SELECT count(*) FROM ad_order_receipts) AS n')).rows[0].n,'0');
   console.log('MOD02 OK: nenhuma operação comercial ou projeto persistido');
 }finally{await owner.end();}

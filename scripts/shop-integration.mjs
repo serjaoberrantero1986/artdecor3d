@@ -119,6 +119,33 @@ try{
   assert.equal(await balance(),0);
   const finance='admin/management/financeiro';
   await request(finance,buyer,null,403);
+  const account=(await request(finance,admin)).entries.find(e=>e.source==='order'&&e.order_id===order.id);
+  assert.equal(account.amount,850);assert.equal(account.paid_at,null);
+  const beforeReceipts=(await request(finance,admin)).months.at(-1);
+  const part={action:'order_receive',id:randomUUID(),order:order.id,amount:'3,00',method:'pix',reference:'Teste sintético'};
+  await request(finance,buyer,part,403);
+  await request(finance,admin,{...part,amount:'8,51'},409);
+  await request(finance,admin,part);
+  await request(finance,admin,part); // reenvio idempotente
+  await request(finance,admin,{...part,amount:'3,01'},409);
+  const afterPart=await request(finance,admin);
+  assert.equal(afterPart.entries.find(e=>e.source==='order'&&e.order_id===order.id).amount,550);
+  assert.equal(afterPart.months.at(-1).income-beforeReceipts.income,300);
+  assert.equal(afterPart.months.at(-1).revenue,beforeReceipts.revenue);
+  const remaining={...part,id:randomUUID(),amount:'5,50',method:'dinheiro'};
+  const racePayment=await Promise.all([remaining,{...remaining,id:randomUUID()}].map(async payload=>{
+    const r=await fetch(origin+'/api/'+finance,{method:'POST',headers:{Origin:origin,Cookie:admin,'Content-Type':'application/json'},body:JSON.stringify(payload)});return r.status;
+  }));
+  assert.deepEqual(racePayment.sort(),[200,409]);
+  const afterFull=await request(finance,admin);
+  assert.equal(afterFull.entries.filter(e=>e.source==='order'&&e.order_id===order.id).length,0);
+  assert.equal(afterFull.entries.filter(e=>e.source==='order_receipt'&&e.order_id===order.id).reduce((n,e)=>n+e.amount,0),850);
+  assert.equal(afterFull.months.at(-1).income-beforeReceipts.income,850);
+  assert.equal(afterFull.months.at(-1).revenue,beforeReceipts.revenue);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_order_accounts WHERE order_id=$1',[order.id])).rows[0].n),1);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_pos_sales WHERE id=$1',[order.id])).rows[0].n),0);
+  assert.equal(Number((await db.query('SELECT count(*) n FROM ad_stock_events WHERE operation=$1',[order.id])).rows[0].n),1);
+  console.log('MOD06 OK — pedido único, conta a receber, parcial, reenvio, concorrência, receita e caixa separados.');
   const sales=async()=> (await request(finance,admin)).entries.filter(e=>e.description.includes(sale.id.slice(0,8)));
   assert.equal((await sales()).length,1);
   assert.equal((await sales())[0].amount,765);
@@ -194,6 +221,8 @@ try{
     await db.query('DELETE FROM ad_pos_sales WHERE actor=ANY($1::uuid[])',[ids]);
     await db.query('DELETE FROM ad_stock_events WHERE actor=ANY($1::uuid[])',[ids]);
     if(product)await db.query('DELETE FROM ad_production WHERE product=$1',[product]);
+    await db.query('DELETE FROM ad_order_receipts WHERE order_id IN (SELECT id FROM ad_orders WHERE owner_id=ANY($1::uuid[]))',[ids]);
+    await db.query('DELETE FROM ad_order_accounts WHERE order_id IN (SELECT id FROM ad_orders WHERE owner_id=ANY($1::uuid[]))',[ids]);
     await db.query('DELETE FROM ad_orders WHERE owner_id=ANY($1::uuid[])',[ids]);
     await db.query('DELETE FROM ad_users WHERE id=ANY($1::uuid[])',[ids]);
     if(product)await db.query('DELETE FROM ad_products WHERE id=$1',[product]);
