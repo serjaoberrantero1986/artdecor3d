@@ -13,6 +13,8 @@ O responsável cancela definitivamente a preparação de versão local para seu 
 
 ### Ordem de implantação aprovada
 
+**Atualização de execução (23/12/2026, Módulo 05):** desenvolvimento validado (PR #18, CI #111–113, 60 unitários), publicação ARM64 #10 concluída e PR #19 de promoção aberto. M05 parcial, aguardando autorização e implantação. M04 segue em produção; etapas 01–04 concluídas. Sem migração, vendas reais, pagamento ou dados reais alterados. Q05 adiada. Evidências e regra de negócio no checkpoint de continuidade.
+
 **Atualização de execução (23/12/2026, Módulo 04):** ordens 01 a 04 concluídas no escopo técnico de entrega e implantação. PRs #16 e #17 integrados, CI #100–102 7/7 cada, 58 unitários, publicação ARM64 #9, CI #104/#106 aprovados. Termius confirmou digest autorizado, app/db 1/1, rotas de estoque/produção 200, APIs administrativas 401, cadastro/checkout desativados, noindex, backups success e timer active. M05 aguarda autorização. Dados reais/H01, avaliação autenticada, riscos residuais e Q05 permanecem pendentes. Evidências no checkpoint de continuidade.
 
 **Atualização de execução (22/12/2026, Módulo 03):** ordens 01 a 03 concluídas no escopo de implantação. Revisão ab8eedb0d1d993d07b006f725312f424bd65d3bc, PRs #14 e #15 integrados, CI #93 7/7, publicação ARM64 #8 aprovada na segunda tentativa; Termius confirmou digest, serviços, vitrine e administração, APIs administrativas protegidas, cadastro/checkout desativados, noindex, backups com resultado de sucesso e timer ativo. H01 real não encerrada. Próxima ordem 04, aguardando autorização. Evidências, riscos residuais e limites no checkpoint de continuidade.
