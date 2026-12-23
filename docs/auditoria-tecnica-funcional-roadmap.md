@@ -13,6 +13,8 @@ O responsável cancela definitivamente a preparação de versão local para seu 
 
 ### Ordem de implantação aprovada
 
+**Atualização de execução (23/12/2026, Módulo 06):** M06 parcial: PR #20 integrado, CIs #127–129 aprovados, 62 unitários, upgrade sintético 012→013 aprovado, publicação ARM64 #11 concluída. PR #21 rascunho bloqueado por migração 013/CD. M05 permanece em produção, etapas 01–05 concluídas. Pendências de devolução/estorno/adiantamento, preparação operacional e autorização específica; M07 não autorizado. Q05 extensa adiada. Evidências no checkpoint de continuidade.
+
 **Atualização de execução (23/12/2026, Módulo 05 concluído):** etapas 01–05 concluídas no escopo técnico. Termius confirmou digest autorizado, app/db 1/1, rotas HTTP 200, APIs sem sessão HTTP 401, checkout/cadastro desativados, noindex, backups success e timer active; CI #118 aprovado. M06 aguarda autorização. H01/H02, avaliação autenticada, riscos residuais e Q05 pendentes. Evidências no checkpoint de continuidade.
 
 **Histórico de promoção (23/12/2026, Módulo 05):** PR #19 integrado após autorização e CI #115 aprovado, commit ac582a8e5f28c966302e7186dfc4bd8d81658857. Manifesto aprovado conferido; implantação efetiva pendente de evidência Termius. M05 parcial. M06 não autorizado. Q05 adiada.
