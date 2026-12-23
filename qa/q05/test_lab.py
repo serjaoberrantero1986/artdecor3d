@@ -205,9 +205,47 @@ class ScriptTests(unittest.TestCase):
             pg(['createdb','q05_source'])
             sql('q05_source','CREATE ROLE artdecor_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; CREATE TABLE ad_schema_migrations(version integer PRIMARY KEY, applied_at timestamptz DEFAULT now());')
             migrations=sorted((LAB/'db').glob('*.sql'));self.assertEqual(len(migrations),13)
-            for i,path in enumerate(migrations,1):
+            for i,path in enumerate(migrations[:12],1):
                 pg(['psql','-X','-v','ON_ERROR_STOP=1','-d','q05_source','-f',str(path)])
                 sql('q05_source',f'INSERT INTO ad_schema_migrations(version) VALUES({i})')
+            # Upgrade real 012 -> 013 with synthetic legacy records and production-like commercial ACL.
+            sql('q05_source',"""GRANT SELECT,UPDATE(status,updated_at) ON ad_orders TO artdecor_app;
+                GRANT SELECT,UPDATE(cancelled_at,cancelled_by,cancelled_name,reason) ON ad_pos_sales TO artdecor_app;
+                INSERT INTO ad_users(id,email,name,password_hash) VALUES
+                  ('22222222-2222-2222-2222-222222222222','upgrade@example.invalid','Synthetic upgrade','not-real');
+                INSERT INTO ad_orders(id,owner_id,cart_revision,customer,delivery,items,total_cents,status) VALUES
+                  ('33333333-3333-3333-3333-333333333333','22222222-2222-2222-2222-222222222222',1,'{}','pickup',
+                   '[{"code":"PD01","name":"Synthetic","price":850,"quantity":1}]',850,'completed');
+                INSERT INTO ad_finance(id,source,description,category,amount,created_by,responsible) VALUES
+                  ('44444444-4444-4444-4444-444444444444','manual','Synthetic baseline','Test',-123,
+                   '22222222-2222-2222-2222-222222222222','Synthetic');""")
+            migration=migrations[12].read_text()
+            sql('q05_source','BEGIN; '+migration+' INSERT INTO ad_schema_migrations(version) VALUES(13); COMMIT;')
+            self.assertEqual(sql('q05_source',"SELECT total_cents FROM ad_orders WHERE id='33333333-3333-3333-3333-333333333333'"),'850')
+            self.assertEqual(sql('q05_source',"SELECT amount FROM ad_finance WHERE id='44444444-4444-4444-4444-444444444444'"),'-123')
+            self.assertEqual(sql('q05_source',"SELECT (SELECT count(*) FROM ad_order_accounts)+(SELECT count(*) FROM ad_order_receipts)"),'0')
+            acl="""SELECT NOT has_any_column_privilege('artdecor_app','ad_orders','INSERT')
+               AND NOT has_any_column_privilege('artdecor_app','ad_pos_sales','INSERT')
+               AND has_table_privilege('artdecor_app','ad_order_accounts','INSERT')
+               AND has_table_privilege('artdecor_app','ad_order_receipts','INSERT')
+               AND NOT has_any_column_privilege('artdecor_app','ad_order_receipts','UPDATE')
+               AND NOT has_table_privilege('artdecor_app','ad_order_receipts','DELETE')"""
+            self.assertEqual(sql('q05_source',acl),'t')
+            sql('q05_source',"""BEGIN; SET LOCAL ROLE artdecor_app;
+                INSERT INTO ad_order_accounts(order_id,total,actor,responsible) VALUES
+                 ('33333333-3333-3333-3333-333333333333',850,'22222222-2222-2222-2222-222222222222','Synthetic');
+                INSERT INTO ad_order_receipts(id,order_id,amount,method,actor,responsible) VALUES
+                 ('55555555-5555-5555-5555-555555555555','33333333-3333-3333-3333-333333333333',300,'pix','22222222-2222-2222-2222-222222222222','Synthetic');
+                DO $ BEGIN
+                 BEGIN
+                  INSERT INTO ad_order_receipts(id,order_id,amount,method,actor,responsible) VALUES
+                   ('66666666-6666-6666-6666-666666666666','33333333-3333-3333-3333-333333333333',551,'pix','22222222-2222-2222-2222-222222222222','Synthetic');
+                  RAISE EXCEPTION 'overpayment unexpectedly allowed';
+                 EXCEPTION WHEN check_violation THEN NULL;
+                 END;
+                END $; ROLLBACK;""")
+            self.assertEqual(sql('q05_source',"SELECT (SELECT count(*) FROM ad_order_accounts)+(SELECT count(*) FROM ad_order_receipts)"),'0')
+            print('MOD06 MIGRACAO OK: upgrade 012->013, dados legados intactos, sem backfill, ACL comercial preservada e limite de recebimento.',flush=True)
             sql('q05_source',"GRANT USAGE ON SCHEMA public TO artdecor_app; GRANT SELECT ON ad_products TO artdecor_app; INSERT INTO ad_users(id,email,name,password_hash,role) VALUES('11111111-1111-1111-1111-111111111111','synthetic@example.invalid','Fixture','not-a-real-password-hash','admin');")
             p=fixture_backup()
             pg(['pg_dump','-Fc','-Z','6','-d','q05_source','-f',str(p/'artdecor3d.dump')])
