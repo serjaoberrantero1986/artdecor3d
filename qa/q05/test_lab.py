@@ -1,3 +1,4 @@
+import sys
 """Q05.1: scripts operacionais originais, dependências simuladas e recuperação sintética real."""
 import fcntl
 import hashlib
@@ -236,14 +237,14 @@ class ScriptTests(unittest.TestCase):
                  ('33333333-3333-3333-3333-333333333333',850,'22222222-2222-2222-2222-222222222222','Synthetic');
                 INSERT INTO ad_order_receipts(id,order_id,amount,method,actor,responsible) VALUES
                  ('55555555-5555-5555-5555-555555555555','33333333-3333-3333-3333-333333333333',300,'pix','22222222-2222-2222-2222-222222222222','Synthetic');
-                DO $ BEGIN
+                DO $$ BEGIN
                  BEGIN
                   INSERT INTO ad_order_receipts(id,order_id,amount,method,actor,responsible) VALUES
                    ('66666666-6666-6666-6666-666666666666','33333333-3333-3333-3333-333333333333',551,'pix','22222222-2222-2222-2222-222222222222','Synthetic');
                   RAISE EXCEPTION 'overpayment unexpectedly allowed';
                  EXCEPTION WHEN check_violation THEN NULL;
                  END;
-                END $; ROLLBACK;""")
+                END $$; ROLLBACK;""")
             self.assertEqual(sql('q05_source',"SELECT (SELECT count(*) FROM ad_order_accounts)+(SELECT count(*) FROM ad_order_receipts)"),'0')
             print('MOD06 MIGRACAO OK: upgrade 012->013, dados legados intactos, sem backfill, ACL comercial preservada e limite de recebimento.',flush=True)
             sql('q05_source',"GRANT USAGE ON SCHEMA public TO artdecor_app; GRANT SELECT ON ad_products TO artdecor_app; INSERT INTO ad_users(id,email,name,password_hash,role) VALUES('11111111-1111-1111-1111-111111111111','synthetic@example.invalid','Fixture','not-a-real-password-hash','admin');")
