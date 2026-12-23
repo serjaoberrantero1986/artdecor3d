@@ -40,7 +40,20 @@ for i in $(seq 1 60); do
   sleep 2
 done
 [[ "$ready" == true ]]
+python3 - <<'PYM'
+from pathlib import Path
+p = Path("scripts/migrate.mjs")
+s = p.read_text()
+a = s.index("const orderFinance=")
+b = s.index("await c.query('COMMIT')", a)
+p.write_text(s[:a]+s[b:])
+PYM
 npm run db:migrate
+git restore -- scripts/migrate.mjs
+docker_local exec "$db" psql -X -w -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d_dev -c 'REVOKE INSERT ON ad_orders,ad_pos_sales FROM artdecor_app'
+bash deploy/oracle-m06-probe-test.sh "$db" 12
+python3 -B -c 'import sys; from pathlib import Path; sys.path.insert(0,"deploy"); m=__import__("oracle-m06-prepare"); print(m.migration_sql(Path("db/013-order-finance.sql").read_text(),"artdecor3d_dev"),end="")' | docker_local exec -i "$db" psql -X -w -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d_dev
+bash deploy/oracle-m06-probe-test.sh "$db" 13
 hash=$(printf %s "$token" | sha256sum | cut -d' ' -f1)
 docker_local exec -i "$db" psql -X -w -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d_dev <<SQL
 REVOKE INSERT ON ad_orders,ad_pos_sales FROM artdecor_app;

@@ -113,7 +113,7 @@ def candidate_cd(original,installed,revision,old_digest,new_digest):
   local cid
   cid="$(docker ps -q --filter label=com.docker.swarm.service.name=artdecor3d_db --filter status=running)" || return 1
   [[ "$cid" =~ ^[a-f0-9]{12,64}$ ]] || return 1
-  timeout 20s docker exec "$cid" psql -X -At -w -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d <<'M06SQL'
+  timeout 20s docker exec "$cid" psql -X -q -At -w -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d <<'M06SQL'
 BEGIN READ ONLY;
 """+STATE_QUERY+""";
 ROLLBACK;
