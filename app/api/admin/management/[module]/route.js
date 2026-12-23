@@ -2,6 +2,7 @@ import {financeAction,financeData,postPurchase} from '../../../../../lib/server/
 import {posData,posChange} from '../../../../../lib/server/pos.mjs';
 import {productionData,updateProduction} from '../../../../../lib/server/production.mjs';
 import {profitability} from '../../../../../lib/server/profit.mjs';
+import {availability} from '../../../../../lib/server/order-stock.mjs';
 import {purchaseStock,registerStock} from '../../../../../lib/server/stock.mjs';
 import {body,handle,HttpError,json,requireUser} from '../../../../../lib/server/http.mjs';
 import {db,transaction} from '../../../../../lib/server/db.mjs';
@@ -37,6 +38,8 @@ export function GET(req,{params}){
     if(kind==='producao')return json(await productionData(db()));
     if(kind==='estoque'){
       const items=(await db().query('SELECT * FROM ad_stock ORDER BY kind,name,code')).rows;
+      const balances=await availability(db());
+      for(const item of items)if(item.kind==='produto'){const b=balances.get(item.code);item.reserved=b?.reserved??0;item.available=b?.available??0;item.shortage=b?.shortage??0;}
       const params=new URL(req.url).searchParams;
       const item=params.get('item'),page=Number(params.get('page')||0);
       check(Number.isInteger(page)&&page>=0&&page<1000000);

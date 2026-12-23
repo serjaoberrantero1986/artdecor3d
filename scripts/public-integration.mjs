@@ -57,6 +57,7 @@ try{
       const login=await context.request.post('/api/account/login',{headers:{origin},data:{email,password}});
       assert.equal(login.status(),200);assert.equal((await login.json()).user.role,'admin');
       assert.equal((await context.request.post('/api/shop/checkout',opts)).status(),403);
+      assert.equal((await context.request.post('/api/shop/add',opts)).status(),403);
       await page.goto('/studio');
       await page.locator('#studio-app[aria-busy="false"]').waitFor();
       assert.equal(await page.locator('.cloud-panel').count(),0);
