@@ -320,6 +320,26 @@ class ScriptTests(unittest.TestCase):
             self.assertEqual(sql('q05_upgrade014',"SELECT has_table_privilege('artdecor_app','ad_order_partial_returns','SELECT') AND NOT has_table_privilege('artdecor_app','ad_order_partial_returns','INSERT')"),'t')
             self.assertEqual(sql('q05_upgrade014','SELECT (SELECT count(*) FROM ad_order_item_costs)+(SELECT count(*) FROM ad_order_partial_returns)+(SELECT count(*) FROM ad_order_partial_lines)+(SELECT count(*) FROM ad_order_term_versions)'),'0')
             print('MOD06 MIGRACAO 014: upgrade sintético, rollback DDL, sentinelas e ACL preservados.',flush=True)
+            # Exercita os triggers diferidos com registros exclusivamente sintéticos.
+            db14='q05_upgrade014'
+            oid='33333333-3333-3333-3333-333333333333'
+            actor='22222222-2222-2222-2222-222222222222'
+            sql(db14,f"""INSERT INTO ad_order_accounts(order_id,total,cost,actor,responsible)
+                VALUES('{oid}',850,400,'{actor}','Synthetic');
+                INSERT INTO ad_order_item_costs(order_id,code,quantity,price,line_cost,evidence,actor,responsible)
+                VALUES('{oid}','PD01',2,425,400,'Synthetic fixture','{actor}','Synthetic');""")
+            header=f"""INSERT INTO ad_order_partial_returns(order_id,credit,cost,restored_cost,reason,actor,responsible)
+                VALUES('{oid}',425,200,0,'Synthetic','{actor}','Synthetic');"""
+            line=f"""INSERT INTO ad_order_partial_lines(order_id,code,quantity,condition,credit,cost)
+                VALUES('{oid}','PD01',1,'quarantine',425,200);"""
+            for invalid in (header,header+line.replace(",425,200)",",424,200)"),header+line.replace(",425,200)",",425,199)"),header+line.replace(",1,'quarantine'",",3,'quarantine'"),header+line.replace("'quarantine'","'resale'")):
+                bad=sp.run(['psql','-X','-v','ON_ERROR_STOP=1','-At','-d',db14,'-c','BEGIN; '+invalid+' COMMIT;'],env=env,stdout=sp.PIPE,stderr=sp.PIPE,timeout=30)
+                self.assertNotEqual(bad.returncode,0)
+                self.assertEqual(sql(db14,'SELECT count(*) FROM ad_order_partial_returns'),'0')
+            sql(db14,'BEGIN; '+header+line+' COMMIT;')
+            self.assertEqual(sql(db14,'SELECT credit FROM ad_order_partial_returns'),'425')
+            self.assertEqual(sql(db14,"SELECT condition FROM ad_order_partial_lines"),'quarantine')
+            print('MOD06 INVARIANTES 014: cinco rejeições com rollback e fechamento válido.',flush=True)
             p=fixture_backup()
             pg(['pg_dump','-Fc','-Z','6','-d','q05_source','-f',str(p/'artdecor3d.dump')])
             (p/'toc.txt').write_bytes(pg(['pg_restore','--list',str(p/'artdecor3d.dump')]).stdout)
