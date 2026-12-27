@@ -1,5 +1,7 @@
 # ArtDecor 3D — Auditoria técnica e checklist original
 
+**27/12/2026 — instalação CD concluída:** evidência Termius confirma pré-verificação 14:09:39 -03, M05 e PostgreSQL 1/1, timer e serviço inativos, pending ausente. Instalação atômica sob trava, cópia cd-before-fix.sh preservada, SHA256 instalado 55a9cbcb0b2fa86d7e2c1c5b467948e831174997b63c20f3faa113d2d23f60c3, diagnose antes/depois OK sem alteração de serviço. Timer ainda inativo; próxima etapa verificar unidades, manifesto M05, estado current, executar check sem mudança de imagem e reativar timer existente. PR #21 e promoção M06 bloqueados. M06 parcial; Q05 extensa M11.
+
 **27/12/2026 — M06:** logs CI #143 conferidos, 7/7 jobs, 64/64 unitários, regressão real 012/013 e reversão ARM64 aprovadas. Instalação CD e timer pendentes de revalidação Oracle; promoção bloqueada. Ver continuidade.
 
 **Checkpoint vigente (23/12/2026):** M01–05 concluídos tecnicamente; M06 parcial, migração 013 real concluída, M05 preservado, CD corrigido validado em diagnóstico, commit c769927d0de05a7f9b0ead00b621b29b9f5b78f4 e CI #143 7/7 aprovados. Instalação definitiva do CD e reativação do timer pendentes; PR #21/promoção M06 bloqueados, M07 não autorizado, Q05 extensa adiada para M11. Conferir logs e estado vivo antes de instalar. Regra do titular: atualizar cronograma, checklist, continuidade main e histórico após cada commit de desenvolvimento, sem novo pedido, preservando histórico. Ver [checkpoint detalhado](CONTINUIDADE-PROJETO.md).
