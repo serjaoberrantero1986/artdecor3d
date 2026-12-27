@@ -68,3 +68,33 @@ REVOKE ALL ON ad_order_item_costs,ad_order_partial_returns,ad_order_partial_line
 
 -- A devolução integral legada consulta a existência de devolução parcial.
 GRANT SELECT ON ad_order_partial_returns TO artdecor_app;
+
+-- Validação diferida: cabeçalho e linhas devem fechar na mesma transação.
+CREATE FUNCTION ad_check_partial_totals() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE h ad_order_partial_returns%ROWTYPE; a ad_order_accounts%ROWTYPE;
+DECLARE credit_sum numeric; cost_sum numeric; restored_sum numeric;
+BEGIN
+ SELECT * INTO h FROM ad_order_partial_returns WHERE order_id=NEW.order_id;
+ SELECT * INTO a FROM ad_order_accounts WHERE order_id=NEW.order_id;
+ IF NOT FOUND OR a.cost IS NULL OR
+   (SELECT coalesce(sum(price::numeric*quantity),0) FROM ad_order_item_costs WHERE order_id=NEW.order_id)<>a.total OR
+   (SELECT coalesce(sum(line_cost),0) FROM ad_order_item_costs WHERE order_id=NEW.order_id)<>a.cost THEN
+   RAISE EXCEPTION 'Custos históricos incompletos' USING ERRCODE='23514';
+ END IF;
+ IF EXISTS(SELECT 1 FROM ad_order_partial_lines l JOIN ad_order_item_costs i USING(order_id,code)
+   WHERE l.order_id=NEW.order_id AND (l.quantity>i.quantity OR l.credit<>i.price::numeric*l.quantity OR
+   l.cost<>round(i.line_cost::numeric*l.quantity/i.quantity))) THEN
+   RAISE EXCEPTION 'Linha de devolução divergente' USING ERRCODE='23514';
+ END IF;
+ SELECT coalesce(sum(credit),0),coalesce(sum(cost),0),coalesce(sum(cost) FILTER(WHERE condition='resale'),0)
+ INTO credit_sum,cost_sum,restored_sum FROM ad_order_partial_lines WHERE order_id=NEW.order_id;
+ IF h.credit<>credit_sum OR h.cost<>cost_sum OR h.restored_cost<>restored_sum THEN
+   RAISE EXCEPTION 'Totais de devolução divergentes' USING ERRCODE='23514';
+ END IF;
+ RETURN NEW;
+END;
+$$;
+CREATE CONSTRAINT TRIGGER ad_partial_header_totals AFTER INSERT ON ad_order_partial_returns
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ad_check_partial_totals();
+CREATE CONSTRAINT TRIGGER ad_partial_line_totals AFTER INSERT ON ad_order_partial_lines
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ad_check_partial_totals();
