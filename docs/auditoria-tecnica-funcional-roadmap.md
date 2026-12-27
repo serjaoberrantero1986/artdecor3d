@@ -1,5 +1,7 @@
 # ArtDecor 3D — Auditoria técnica e funcional e roadmap até v1.0.0
 
+**27/12/2026 — CD operacional e timer reativado:** Termius confirmou execução manual do serviço às 14:12:52–53 -03, Result=success, ExecMainStatus=0, versão aprovada já instalada, nenhum serviço atualizado, diagnose antes/depois OK. Timer existente reativado, active/enabled, M05 e PostgreSQL 1/1. Primeira ativação automática indicada por LAST 22ms ago; NEXT n/a durante consulta, conclusão do disparo e próximo horário ainda pendentes de conferência. Não declarar encerramento operacional até validar journal, Result e próximo agendamento. PR #21 e promoção M06 bloqueados; M06 parcial, Q05 extensa M11.
+
 **27/12/2026 — instalação CD concluída:** evidência Termius confirma pré-verificação 14:09:39 -03, M05 e PostgreSQL 1/1, timer e serviço inativos, pending ausente. Instalação atômica sob trava, cópia cd-before-fix.sh preservada, SHA256 instalado 55a9cbcb0b2fa86d7e2c1c5b467948e831174997b63c20f3faa113d2d23f60c3, diagnose antes/depois OK sem alteração de serviço. Timer ainda inativo; próxima etapa verificar unidades, manifesto M05, estado current, executar check sem mudança de imagem e reativar timer existente. PR #21 e promoção M06 bloqueados. M06 parcial; Q05 extensa M11.
 
 **27/12/2026 — M06:** logs CI #143 conferidos, 7/7 jobs, 64/64 unitários, regressão real 012/013 e reversão ARM64 aprovadas. Instalação CD e timer pendentes de revalidação Oracle; promoção bloqueada. Ver continuidade.
