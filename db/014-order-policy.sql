@@ -98,3 +98,17 @@ CREATE CONSTRAINT TRIGGER ad_partial_header_totals AFTER INSERT ON ad_order_part
  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ad_check_partial_totals();
 CREATE CONSTRAINT TRIGGER ad_partial_line_totals AFTER INSERT ON ad_order_partial_lines
  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ad_check_partial_totals();
+
+-- Snapshot de conclusão: somente inserção e leitura, sem alteração posterior.
+GRANT SELECT,INSERT ON ad_order_item_costs TO artdecor_app;
+CREATE FUNCTION ad_check_item_snapshot() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM ad_orders o CROSS JOIN LATERAL jsonb_array_elements(o.items) i
+ WHERE o.id=NEW.order_id AND o.status='completed' AND i->>'code'=NEW.code
+ AND (i->>'quantity')::integer=NEW.quantity AND (i->>'price')::bigint=NEW.price) THEN
+ RAISE EXCEPTION 'Snapshot divergente do pedido' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END;
+$$;
+CREATE TRIGGER ad_item_snapshot_check BEFORE INSERT ON ad_order_item_costs
+ FOR EACH ROW EXECUTE FUNCTION ad_check_item_snapshot();

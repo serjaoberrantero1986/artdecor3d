@@ -324,7 +324,8 @@ class ScriptTests(unittest.TestCase):
             db14='q05_upgrade014'
             oid='33333333-3333-3333-3333-333333333333'
             actor='22222222-2222-2222-2222-222222222222'
-            sql(db14,f"""INSERT INTO ad_order_accounts(order_id,total,cost,actor,responsible)
+            sql(db14,f"""UPDATE ad_orders SET items='[{{"code":"PD01","name":"Synthetic","price":425,"quantity":2}}]' WHERE id='{oid}';
+                INSERT INTO ad_order_accounts(order_id,total,cost,actor,responsible)
                 VALUES('{oid}',850,400,'{actor}','Synthetic');
                 INSERT INTO ad_order_item_costs(order_id,code,quantity,price,line_cost,evidence,actor,responsible)
                 VALUES('{oid}','PD01',2,425,400,'Synthetic fixture','{actor}','Synthetic');""")
