@@ -246,7 +246,9 @@ class ScriptTests(unittest.TestCase):
             execute(['gosu','postgres','pg_ctl','-D',str(pgdata),'-l',str(work/'pg.log'),'-o',"-h '' -k "+str(sock),'-w','start'])
             pg(['createdb','q05_source'])
             sql('q05_source','CREATE ROLE artdecor_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; CREATE TABLE ad_schema_migrations(version integer PRIMARY KEY, applied_at timestamptz DEFAULT now());')
-            migrations=sorted((LAB/'db').glob('*.sql'));self.assertEqual(len(migrations),13)
+            migrations=sorted((LAB/'db').glob('*.sql'));self.assertEqual([p.name[:3] for p in migrations],[f'{i:03d}' for i in range(1,15)])
+            # Este cenário histórico continua deliberadamente no schema 013.
+            migrations=migrations[:13]
             for i,path in enumerate(migrations[:12],1):
                 pg(['psql','-X','-v','ON_ERROR_STOP=1','-d','q05_source','-f',str(path)])
                 sql('q05_source',f'INSERT INTO ad_schema_migrations(version) VALUES({i})')

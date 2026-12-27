@@ -88,4 +88,9 @@ if(!orderFinance.rowCount){
   await c.query(await readFile(new URL('../db/013-order-finance.sql',import.meta.url),'utf8'));
   await c.query('INSERT INTO ad_schema_migrations(version) VALUES(13)');
 }
-await c.query('COMMIT');console.log('Banco atualizado até a migração 013.');}catch(e){await c?.query('ROLLBACK').catch(()=>{});console.error('Falha na migração:',e.code??e.name);process.exitCode=1;}finally{c?.release();await pool.end();}
+const policy=await c.query('SELECT version FROM ad_schema_migrations WHERE version=14');
+if(!policy.rowCount){
+  await c.query(await readFile(new URL('../db/014-order-policy.sql',import.meta.url),'utf8'));
+  await c.query('INSERT INTO ad_schema_migrations(version) VALUES(14)');
+}
+await c.query('COMMIT');console.log('Banco atualizado até a migração 014.');}catch(e){await c?.query('ROLLBACK').catch(()=>{});console.error('Falha na migração:',e.code??e.name);process.exitCode=1;}finally{c?.release();await pool.end();}

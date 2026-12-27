@@ -118,7 +118,8 @@ jobs:
           done
           [[ "$ready" == true ]] || { echo 'PostgreSQL de teste não ficou pronto.'; exit 1; }
           npm run db:migrate
-          docker_local exec "$db_id" psql -U artdecor_owner -d artdecor3d_dev -Atc 'SELECT count(*) FROM ad_schema_migrations' | grep -qx 13
+          docker_local exec "$db_id" psql -U artdecor_owner -d artdecor3d_dev -Atc 'SELECT count(*) FROM ad_schema_migrations' | grep -qx 14
+          docker_local exec "$db_id" psql -X -v ON_ERROR_STOP=1 -U artdecor_owner -d artdecor3d_dev -Atc "SELECT (SELECT array_agg(version ORDER BY version) FROM ad_schema_migrations)=ARRAY(SELECT generate_series(1,14)) AND NOT has_table_privilege('artdecor_app','ad_order_partial_returns','INSERT') AND (SELECT count(*) FROM ad_order_partial_returns)=0 AND (SELECT count(*) FROM ad_order_item_costs)=0 AND (SELECT count(*) FROM ad_order_partial_lines)=0 AND (SELECT count(*) FROM ad_order_term_versions)=0" | grep -qx t
 
           npm run build
           node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$tmp/next.log" 2>&1 &
