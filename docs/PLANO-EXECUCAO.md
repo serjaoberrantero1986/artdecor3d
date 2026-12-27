@@ -1,5 +1,7 @@
 # ArtDecor 3D — Plano de execução e continuidade até v1.0.0
 
+**27/12/2026 — instalação CD concluída:** evidência Termius confirma pré-verificação 14:09:39 -03, M05 e PostgreSQL 1/1, timer e serviço inativos, pending ausente. Instalação atômica sob trava, cópia cd-before-fix.sh preservada, SHA256 instalado 55a9cbcb0b2fa86d7e2c1c5b467948e831174997b63c20f3faa113d2d23f60c3, diagnose antes/depois OK sem alteração de serviço. Timer ainda inativo; próxima etapa verificar unidades, manifesto M05, estado current, executar check sem mudança de imagem e reativar timer existente. PR #21 e promoção M06 bloqueados. M06 parcial; Q05 extensa M11.
+
 **27/12/2026 — M06:** logs CI #143 conferidos, 7/7 jobs, 64/64 unitários, regressão real 012/013 e reversão ARM64 aprovadas. Instalação CD e timer pendentes de revalidação Oracle; promoção bloqueada. Ver continuidade.
 
 **Checkpoint vigente (23/12/2026):** M01–05 concluídos tecnicamente; M06 parcial, migração 013 real concluída, M05 preservado, CD corrigido validado em diagnóstico, commit c769927d0de05a7f9b0ead00b621b29b9f5b78f4 e CI #143 7/7 aprovados. Instalação definitiva do CD e reativação do timer pendentes; PR #21/promoção M06 bloqueados, M07 não autorizado, Q05 extensa adiada para M11. Conferir logs e estado vivo antes de instalar. Regra do titular: atualizar cronograma, checklist, continuidade main e histórico após cada commit de desenvolvimento, sem novo pedido, preservando histórico. Ver [checkpoint detalhado](CONTINUIDADE-PROJETO.md).
@@ -24,7 +26,7 @@ Referência: 22/12/2026. Base: diretriz de desenvolvimento contínuo em produç�
 | 03 | Produtos, custos e precificação (C05/H01) | Concluída em produção no escopo técnico | M02; preço interno separado de publicação, fichas e custos, margem, histórico, dados reais por aceite H01 |
 | 04 | Estoque e produção (C03/C04) | Concluído em produção no escopo técnico (23/12/2026) | M03; lotes/perdas/consumo/previsão validados; digest/réplicas/rotas/backups/timer confirmados pelo Termius; avaliação autenticada e dados reais pendentes |
 | 05 | Carrinho, checkout e pedidos (C01–C03/L01) | Concluído em produção no escopo técnico (23/12/2026) | M04; regra de disponibilidade e reserva, revalidação de preço, idempotência, estados e cancelamento, sem vendas reais |
-| 06 | PDV e integração financeira (C01/C02/H02) | Parcial; migração 013 real concluída, CI #143 7/7, CD definitivo e timer pendentes; promoção bloqueada | M05; vínculo pedido/PDV/financeiro e recebimento único, conciliação, reembolso e caixa |
+| 06 | PDV e integração financeira (C01/C02/H02) | Parcial; migração 013 real concluída, CI #143 7/7, CD definitivo instalado; timer pendente; promoção bloqueada | M05; vínculo pedido/PDV/financeiro e recebimento único, conciliação, reembolso e caixa |
 | 07 | Pagamentos (L01/F01) | Pendente | M06; integração sandbox, conciliação/estorno, notificações verificadas, aceite antes de habilitar pagamentos reais |
 | 08 | Fretes, entregas e notificações (L01/L03) | Pendente | M05–07; regras de retirada/entrega, preço/prazo, rastreio e consentimento |
 | 09 | Contas, segurança e privacidade (S01–S03/L02) | Pendente | Aplicar proteção mínima desde cada módulo; perfis, recuperação, MFA, sessões, limites, políticas e testes negativos |
