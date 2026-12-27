@@ -1,5 +1,7 @@
 # ArtDecor 3D — Plano de execução e continuidade até v1.0.0
 
+**27/12/2026 — M06:** logs CI #143 conferidos, 7/7 jobs, 64/64 unitários, regressão real 012/013 e reversão ARM64 aprovadas. Instalação CD e timer pendentes de revalidação Oracle; promoção bloqueada. Ver continuidade.
+
 **Checkpoint vigente (23/12/2026):** M01–05 concluídos tecnicamente; M06 parcial, migração 013 real concluída, M05 preservado, CD corrigido validado em diagnóstico, commit c769927d0de05a7f9b0ead00b621b29b9f5b78f4 e CI #143 7/7 aprovados. Instalação definitiva do CD e reativação do timer pendentes; PR #21/promoção M06 bloqueados, M07 não autorizado, Q05 extensa adiada para M11. Conferir logs e estado vivo antes de instalar. Regra do titular: atualizar cronograma, checklist, continuidade main e histórico após cada commit de desenvolvimento, sem novo pedido, preservando histórico. Ver [checkpoint detalhado](CONTINUIDADE-PROJETO.md).
 
 Referência: 22/12/2026. Base: diretriz de desenvolvimento contínuo em produção aprovada pelo responsável em 22/12/2026 e [auditoria técnica original com matriz de prioridades e checklist](https://github.com/serjaoberrantero1986/artdecor3d/blob/test/q05-2-laboratorio-v0.8.6/docs/auditoria-tecnica-funcional-roadmap.md). Este é o roteiro operacional por marcos e dependências, não um calendário com datas-limite aprovadas. Não inventar prazo, custo, orçamento ou percentual de esforço. Não substituir as exigências do checklist original. A versão local para uso do proprietário foi cancelada; testes isolados continuam obrigatórios.
