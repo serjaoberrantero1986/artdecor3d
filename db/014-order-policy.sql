@@ -65,3 +65,6 @@ CREATE TRIGGER ad_full_return_exclusion BEFORE INSERT ON ad_order_returns
 CREATE TRIGGER ad_partial_return_exclusion BEFORE INSERT ON ad_order_partial_returns
  FOR EACH ROW EXECUTE FUNCTION ad_check_return_exclusion();
 REVOKE ALL ON ad_order_item_costs,ad_order_partial_returns,ad_order_partial_lines,ad_order_term_versions FROM PUBLIC,artdecor_app;
+
+-- A devolução integral legada consulta a existência de devolução parcial.
+GRANT SELECT ON ad_order_partial_returns TO artdecor_app;
