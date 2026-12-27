@@ -1,5 +1,9 @@
 # ArtDecor 3D — Ponto de retomada para qualquer agente
 
+## Atualização de validação — 27/12/2026
+
+CI #143 (51358768613), commit c769927d0de05a7f9b0ead00b621b29b9f5b78f4: logs dos sete jobs conferidos, 64/64 unitários, quatro suítes PostgreSQL, ARM64 e Q05.1 aprovados. Função real CD em PostgreSQL descartável retornou exatamente 12 e 13; falha sem -q reproduzida em ambos, ACL inválida e erro SQL rejeitados, estado preservado. Reversão M05→M06→M05 em 013 com sentinela e bloqueios comerciais preservados. Trivy 11 HIGH/1 CRITICAL residuais, gate corrigíveis aprovado. Somente workflow Validar aplicação associado ao push. Manifesto aprovado ac582a8e5f28c966302e7186dfc4bd8d81658857 e desenvolvimento c769927d0de05a7f9b0ead00b621b29b9f5b78f4 reconfirmados. Consulta geral de publicações por endpoint específico não disponível; não afirmar ausência de publicações independentes. Instalação CD e timer ainda pendentes; revalidar Oracle porque última evidência é de 23/12. Candidato aprovado SHA256 55a9cbcb0b2fa86d7e2c1c5b467948e831174997b63c20f3faa113d2d23f60c3; instalar somente após verificar estado, trava, ausência pending, manifesto M05, backups e diagnose. Manter timer parado em falha; não repetir migração nem promover PR #21. Sem SSH pelo conector. M06 parcial, Q05 extensa M11.
+
 ## Checkpoint vigente — M06: migração 013 concluída, CI #143 aprovado (23/12/2026)
 
 **Regra permanente do titular:** após cada commit de desenvolvimento, atualizar sem novo pedido o cronograma, checklist, ponto de retomada na main e histórico técnico, com SHAs, testes, autorizações, bloqueios e próximos passos. Preservar registros anteriores. Commits documentais não exigem recursão. Em nova sessão ou outro PC, consultar estes documentos e conferir referências vivas antes de agir; não presumir memória automática.
